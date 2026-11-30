@@ -56,6 +56,21 @@ pub const C_PATH: &str = "@path";
 /// Derived component: the query string including its leading `?` (§2.2.7).
 pub const C_QUERY: &str = "@query";
 
+/// The SYNTHERA covered-component set, in signing order (ADR-0046 §3).
+///
+/// Named here, in the leaf, so the substrate verifier, the client signer and
+/// every test harness refer to ONE list. A second spelling of it elsewhere
+/// would be a covered set that can drift from the one actually verified.
+pub const SYNTHERA_COMPONENTS: &[&str] = &[
+    C_METHOD,
+    C_AUTHORITY,
+    C_PATH,
+    C_QUERY,
+    HEADER_CONTENT_DIGEST,
+    "x-synthera-vaid",
+    "x-synthera-tenant",
+];
+
 /// Anything that prevents a signature base from being produced. Every one of
 /// these fails the algorithm immediately and outputs no base, as §2.5 requires:
 /// a partial base must never be signed or verified.
