@@ -81,21 +81,36 @@ export class Rfc9421Error extends Error {
 /**
  * The RFC 9421 signature parameters, in the order they are emitted.
  *
- * **The order is wire-visible and therefore frozen**: `created`, `nonce`,
- * `keyid`, `alg`. The parameters are serialized into the signed
+ * **The order is wire-visible and therefore frozen**: `created`, `keyid`,
+ * `alg`, `nonce`. The parameters are serialized into the signed
  * `@signature-params` line, so reordering them changes every signature.
+ *
+ * Why this order: RFC 9421 does not mandate one, so interoperability with the
+ * libraries a partner actually uses decides it. Measured, not assumed — the
+ * Python `http-message-signatures` (pyauth) 3.0.0 library emits exactly this
+ * order and offers no way to change it, while THIS language's library
+ * (dhensby) takes the order as an explicit `params` list and can emit any.
+ * One fixed and one flexible means the fixed one wins — so a TypeScript
+ * partner must pass `['created','keyid','alg','nonce']`, and that is in the
+ * SDK rather than left to a handover document.
  *
  * All but `created` are optional, and an absent one emits nothing at all. That
  * is not tidiness: RFC 9421 Appendix B.2.6 carries `created` and `keyid` and
- * neither `nonce` nor `alg`, so an implementation that unconditionally emits
+ * neither `alg` nor `nonce`, so an implementation that unconditionally emits
  * all four cannot reproduce the RFC's own vector.
  */
 export interface SignatureParams {
   readonly created: number;
-  readonly nonce?: string;
   readonly keyid?: string;
   readonly alg?: string;
+  readonly nonce?: string;
 }
+
+/**
+ * The parameter order to hand the dhensby library's `params` option, so that
+ * it emits what this estate's verifier rebuilds.
+ */
+export const SIGNATURE_PARAM_ORDER: readonly string[] = ['created', 'keyid', 'alg', 'nonce'];
 
 /** The parameter set a SYNTHERA request carries: all four, `alg` fixed. */
 export function syntheraParams(
@@ -103,7 +118,7 @@ export function syntheraParams(
   nonce: string,
   keyid: string,
 ): SignatureParams {
-  return { created, nonce, keyid, alg: ALG_ED25519 };
+  return { created, keyid, alg: ALG_ED25519, nonce };
 }
 
 /**
@@ -250,10 +265,10 @@ export function signatureParamsValue(
 ): string {
   const inner = components.map((c) => sfString(c, 'component name')).join(' ');
   let out = `(${inner});created=${params.created}`;
-  // Frozen order: created, nonce, keyid, alg. See SignatureParams.
-  if (params.nonce !== undefined) out += `;nonce=${sfString(params.nonce, 'nonce')}`;
+  // Frozen order: created, keyid, alg, nonce. See SignatureParams.
   if (params.keyid !== undefined) out += `;keyid=${sfString(params.keyid, 'keyid')}`;
   if (params.alg !== undefined) out += `;alg=${sfString(params.alg, 'alg')}`;
+  if (params.nonce !== undefined) out += `;nonce=${sfString(params.nonce, 'nonce')}`;
   return out;
 }
 

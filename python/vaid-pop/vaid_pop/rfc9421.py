@@ -97,25 +97,33 @@ class Rfc9421Error(ValueError):
 class SignatureParams:
     """The RFC 9421 signature parameters, in the order they are emitted.
 
-    **The order is wire-visible and therefore frozen**: ``created``, ``nonce``,
-    ``keyid``, ``alg``. The parameters are serialized into the signed
+    **The order is wire-visible and therefore frozen**: ``created``, ``keyid``,
+    ``alg``, ``nonce``. The parameters are serialized into the signed
     ``@signature-params`` line, so reordering them changes every signature.
+
+    Why this order: RFC 9421 does not mandate one, so interoperability with
+    the libraries a partner actually uses decides it. Measured, not assumed —
+    **``http-message-signatures`` (pyauth) 3.0.0 emits exactly this order and
+    offers no way to change it**, while the TypeScript library takes the order
+    as an explicit list. One fixed and one flexible means the fixed one wins.
+    Our output over the ``synthera_request_no_query`` case is byte-identical
+    to pyauth's.
 
     All but ``created`` are optional, and an absent one emits nothing at all.
     That is not tidiness: RFC 9421 Appendix B.2.6 carries ``created`` and
-    ``keyid`` and neither ``nonce`` nor ``alg``, so an implementation that
+    ``keyid`` and neither ``alg`` nor ``nonce``, so an implementation that
     unconditionally emits all four cannot reproduce the RFC's own vector.
     """
 
     created: int
-    nonce: str | None = None
     keyid: str | None = None
     alg: str | None = None
+    nonce: str | None = None
 
     @classmethod
     def synthera(cls, created: int, nonce: str, keyid: str) -> "SignatureParams":
         """The parameter set a SYNTHERA request carries: all four, ``alg`` fixed."""
-        return cls(created=created, nonce=nonce, keyid=keyid, alg=ALG_ED25519)
+        return cls(created=created, keyid=keyid, alg=ALG_ED25519, nonce=nonce)
 
 
 @dataclass
@@ -225,13 +233,13 @@ def signature_params_value(components: Sequence[str], params: SignatureParams) -
     """
     inner = " ".join(_sf_string(c, "component name") for c in components)
     out = f"({inner});created={params.created}"
-    # Frozen order: created, nonce, keyid, alg. See SignatureParams.
-    if params.nonce is not None:
-        out += f";nonce={_sf_string(params.nonce, 'nonce')}"
+    # Frozen order: created, keyid, alg, nonce. See SignatureParams.
     if params.keyid is not None:
         out += f";keyid={_sf_string(params.keyid, 'keyid')}"
     if params.alg is not None:
         out += f";alg={_sf_string(params.alg, 'alg')}"
+    if params.nonce is not None:
+        out += f";nonce={_sf_string(params.nonce, 'nonce')}"
     return out
 
 

@@ -55,6 +55,20 @@ Issues = "https://github.com/solara-associates/vaid/issues"
 [project.optional-dependencies]
 test = [
     "pytest>=8.0",
+    # THE INTEROP GATE's dependencies, pinned exactly.
+    #
+    # `http-message-signatures` is the library the s941 A7.supply-chain gate
+    # passed for Python, and `tests/test_rfc9421_library_interop.py` asserts it
+    # reproduces our frozen vector byte for byte. Pinned rather than ranged
+    # because s941 recorded this package going 0.5.0 -> 3.0.0 in about three
+    # months, and because the thing under test IS the exact bytes it emits.
+    #
+    # A hard dependency, not an optional extra: a test that skips when an
+    # import is missing reports a pass over nothing, and this is the only test
+    # that can detect that a partner using the recommended library cannot
+    # authenticate at all.
+    "http-message-signatures==3.0.0",
+    "requests>=2.31",
 ]
 
 [tool.hatch.build.targets.wheel]

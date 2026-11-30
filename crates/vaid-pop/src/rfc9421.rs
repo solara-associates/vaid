@@ -83,28 +83,46 @@ pub enum Rfc9421Error {
 }
 
 /// The RFC 9421 signature parameters this module emits, in the order it emits
-/// them: `created`, `nonce`, `keyid`, `alg`.
+/// them: `created`, `keyid`, `alg`, `nonce`.
 ///
 /// **The order is wire-visible and therefore frozen.** The parameters are
-/// serialized into the `@signature-params` line, which is signed, so reordering
-/// them changes every signature. This order is the one ADR-0046 §3 specifies,
-/// and it is also the order that reproduces RFC 9421 Appendix B.2.6 — whose
-/// vector carries `created` and `keyid` and neither `nonce` nor `alg`, which is
-/// why all four are `Option` and absent ones emit nothing at all.
+/// serialized into the `@signature-params` line, which is signed, so
+/// reordering them changes every signature.
+///
+/// ─── WHY THIS ORDER, AND NOT THE ONE THE PROPOSAL DREW ──────────────────────
+/// RFC 9421 does not mandate an order, so the deciding criterion is
+/// interoperability with the libraries a partner will actually use. Measured,
+/// not assumed:
+///
+/// - **Python `http-message-signatures` (pyauth) 3.0.0 emits exactly this
+///   order and gives the caller no way to change it.**
+/// - TypeScript `http-message-signatures` (dhensby) 1.1.1 takes the order as
+///   an explicit `params` list, so it can emit any order asked of it.
+///
+/// One library is fixed and the other is flexible, so the fixed one decides.
+/// #260 §3.3 drew `created;nonce;keyid;alg` illustratively; signing in that
+/// order would mean no partner could use the recommended Python library
+/// without reaching inside it, which would defeat the entire reason for
+/// adopting a standard. The published order was checked against the library
+/// and reproduces its signature **byte for byte**.
+///
+/// All four are `Option` and absent ones emit nothing at all — that is what
+/// lets this same code reproduce RFC 9421 Appendix B.2.6, whose vector carries
+/// `created` and `keyid` and neither `alg` nor `nonce`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SignatureParams {
     /// `created` — an integer UNIX timestamp (§2.3). Replaces the custom
     /// scheme's whole-second RFC 3339 string, and with it the chrono
     /// parse/re-serialise round-trip hazard that string existed to survive.
     pub created: i64,
-    /// `nonce` — our per-request replay nonce. Covered by the signature, so
-    /// every nonce the substrate records is one the holder demonstrably signed.
-    pub nonce: Option<String>,
     /// `keyid` — the presented VAID's id.
     pub keyid: Option<String>,
     /// `alg` — `"ed25519"`, or absent where the verifier derives it from the
     /// key (as Appendix B.2.6 does).
     pub alg: Option<String>,
+    /// `nonce` — our per-request replay nonce. Covered by the signature, so
+    /// every nonce the substrate records is one the holder demonstrably signed.
+    pub nonce: Option<String>,
 }
 
 impl SignatureParams {
@@ -112,9 +130,9 @@ impl SignatureParams {
     pub fn synthera(created: i64, nonce: impl Into<String>, keyid: impl Into<String>) -> Self {
         Self {
             created,
-            nonce: Some(nonce.into()),
             keyid: Some(keyid.into()),
             alg: Some(ALG_ED25519.to_string()),
+            nonce: Some(nonce.into()),
         }
     }
 }
@@ -277,16 +295,16 @@ pub fn signature_params_value(
         inner.push(sf_string(c, "component name")?);
     }
     let mut out = format!("({})", inner.join(" "));
-    // Frozen order: created, nonce, keyid, alg. See SignatureParams.
+    // Frozen order: created, keyid, alg, nonce. See SignatureParams.
     out.push_str(&format!(";created={}", params.created));
-    if let Some(n) = &params.nonce {
-        out.push_str(&format!(";nonce={}", sf_string(n, "nonce")?));
-    }
     if let Some(k) = &params.keyid {
         out.push_str(&format!(";keyid={}", sf_string(k, "keyid")?));
     }
     if let Some(a) = &params.alg {
         out.push_str(&format!(";alg={}", sf_string(a, "alg")?));
+    }
+    if let Some(n) = &params.nonce {
+        out.push_str(&format!(";nonce={}", sf_string(n, "nonce")?));
     }
     Ok(out)
 }
@@ -649,8 +667,10 @@ mod tests {
 
         let (input, sig) = sign_request("sig1", SYN, &ctx, &params, &kp).unwrap();
         assert!(
-            input.ends_with(";created=1764500000;nonce=\"nonce-1\";keyid=\"vaid-123\";alg=\"ed25519\""),
-            "frozen parameter order, got: {input}"
+            input.ends_with(
+                ";created=1764500000;keyid=\"vaid-123\";alg=\"ed25519\";nonce=\"nonce-1\""
+            ),
+            "frozen parameter order (the one pyauth emits), got: {input}"
         );
         let raw = parse_signature(&sig, "sig1").unwrap();
         assert!(verify_request(SYN, &ctx, &params, &pk, &raw).unwrap());
@@ -775,9 +795,9 @@ mod tests {
             &ctx,
             &SignatureParams {
                 created: 1,
-                nonce: None,
                 keyid: None,
                 alg: None,
+                nonce: None,
             },
         )
         .unwrap();
