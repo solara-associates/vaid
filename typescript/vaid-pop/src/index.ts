@@ -13,8 +13,15 @@
  * copies in CI): if these bytes ever diverge from Rust or Python, the
  * conformance gate is a BLOCKER.
  *
- * Contract: RFC 8785 (JCS) over the camelCase payload → SHA-256 → 32-byte digest
- * → **pure Ed25519 over the digest as the raw message** → raw 64-byte signature.
+ * As of 0.4.0 the PER-REQUEST scheme is RFC 9421 HTTP Message Signatures with
+ * RFC 9530 `Content-Digest` — see `./rfc9421.js`, pinned by
+ * `request_sig_rfc9421_v1.json`. The custom contract below is RETAINED for VAID
+ * minting and completion records, which are separate schemes, and is no longer
+ * the per-request scheme.
+ *
+ * Custom contract: RFC 8785 (JCS) over the camelCase payload → SHA-256 →
+ * 32-byte digest → **pure Ed25519 over the digest as the raw message** → raw
+ * 64-byte signature.
  *
  * ```ts
  * import { canonicalRequestSigningBytes, signPayload, verifySignedPayload } from 'vaid-pop';
@@ -69,6 +76,35 @@ export {
   type TenantId,
   type VaidId,
 } from './requestAuth.js';
+
+export {
+  ALG_ED25519,
+  buildRequestContext,
+  C_AUTHORITY,
+  C_METHOD,
+  C_PATH,
+  C_QUERY,
+  contentDigestSha256,
+  fieldValue,
+  HEADER_CONTENT_DIGEST,
+  HEADER_SIGNATURE as RFC9421_HEADER_SIGNATURE,
+  HEADER_SIGNATURE_INPUT,
+  isNormalFormPath,
+  normalisePath,
+  parseSignature,
+  parseSignatureInput,
+  Rfc9421Error,
+  signatureBase,
+  signatureParamsValue,
+  signRequest,
+  SYNTHERA_COMPONENTS,
+  syntheraParams,
+  verifyContentDigest,
+  verifyRequest,
+  type PresentedSignatureInput,
+  type RequestContext,
+  type SignatureParams,
+} from './rfc9421.js';
 
 export {
   ASSURANCE_TIERS,
