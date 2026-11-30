@@ -9,6 +9,40 @@ independently and their numbers legitimately diverge; a shared version number is
 coincidence, not a guarantee. Byte-identity between the three is asserted by the
 frozen conformance vectors, never by the version number.
 
+## [0.3.0]
+
+### Added — RFC 9421 is now the per-request signing scheme
+
+- **`vaid_pop.rfc9421`**: RFC 9421 HTTP Message Signatures with RFC 9530
+  `Content-Digest`, Ed25519. Mirrors `crates/vaid-pop/src/rfc9421.rs` rule for
+  rule; the two are held in agreement by the vector, not by review.
+- **`vectors/request_sig_rfc9421_v1.json`** (byte-identical to the Rust and
+  TypeScript copies, enforced by a CI `cmp`), with three firewall checks. One
+  case is **RFC 9421 Appendix B.2.6** — the standard's own published signature
+  bytes over its own key — so this package is now measured against RFC 9421 and
+  not only against itself.
+- The firewall's PASS line now names the RFC 9421 cases it checked. A PASS that
+  is silent about a vector invites the reader to assume it was not checked.
+
+### Why this is 0.3.0 and not 0.2.1
+
+The Python API is purely additive. The **wire format** a signer built on it
+produces is not, and a consumer must opt into a new request scheme rather than
+drift onto it.
+
+### Not changed
+
+`vaid_pop.signer` and its JCS->SHA-256->Ed25519 pipeline. **VAID minting and
+completion records are separate schemes and still use it**; `operator_pop_v1`
+and `completion_v1` are untouched and still pass, as the control proving so.
+
+### The one trap worth reading first
+
+RFC 9421 with `alg="ed25519"` signs **the signature base string itself**, with
+no pre-hash. Signing `SHA-256(base)`, as `signer.py` does for its own payloads,
+produces a perfectly valid Ed25519 signature over the wrong bytes — a failure
+indistinguishable from a wrong key.
+
 ## [0.2.0]
 
 ### Added — public-key-only verification

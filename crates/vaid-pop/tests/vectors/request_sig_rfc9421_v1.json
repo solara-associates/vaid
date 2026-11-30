@@ -1,0 +1,149 @@
+{
+  "_comment": "RFC 9421 HTTP Message Signatures request-signing conformance vector (v1). Load-bearing, FROZEN. Two kinds of case live here and they carry different weight. `rfc9421_appendix_b26` is the RFC's OWN published vector (RFC 9421 Appendix B.2.6, key B.1.4): its signature bytes were produced by the standard's authors, not by us, so reproducing it is evidence of agreement with RFC 9421 itself. The `synthera_*` cases cover OUR component set, for which no external truth exists; their `signature_base` is therefore carried VERBATIM so a second implementation can diff its own base string against ours BEFORE signing. A signature mismatch alone cannot tell you which of nine canonicalization rules you got wrong; a base-string diff can.",
+  "_sourced_from": "https://www.rfc-editor.org/rfc/rfc9421.txt, sha256 612655786bf4293bfc486e4177571467fbb3de6e6f0eea90cb74c346a34fdf3c. The appendix literals were read from that file, not recalled. s941 nearly recorded a false supply-chain gate result from a remembered signature literal; a zero-match grep for a constant is not evidence until the constant is sourced.",
+  "scheme": "RFC 9421 signature base (§2.5) -> Ed25519 over the base string ITSELF, no pre-hash; raw 64-byte signature; raw 32-byte Ed25519 public key. RFC 9530 Content-Digest (sha-256) covers the body. NOTE the break from the v1 custom scheme, which signed SHA-256(JCS(payload)): pre-hashing the base here yields a perfectly valid Ed25519 signature over the wrong bytes, and that failure is indistinguishable from a wrong key.",
+  "signature_parameter_order": "created, nonce, keyid, alg — emitted in exactly this order and only when present. The order is inside the signed @signature-params line, so changing it changes every signature.",
+  "cases": {
+    "rfc9421_appendix_b26": {
+      "_comment": "RFC 9421 Appendix B.2.6, 'Signing a Request Using ed25519', label sig-b26. EXTERNAL TRUTH: the expected signature is the RFC's, so this case is the only one here that can detect that our whole construction has drifted from the standard. It carries neither `nonce` nor `alg`, which is why an implementation that unconditionally emits all four parameters fails it.",
+      "covered_components": [
+        "date",
+        "@method",
+        "@path",
+        "@authority",
+        "content-type",
+        "content-length"
+      ],
+      "signature_params": {
+        "created": 1618884473,
+        "keyid": "test-key-ed25519"
+      },
+      "request": {
+        "method": "POST",
+        "authority": "example.com",
+        "path": "/foo",
+        "query": "param=Value&Pet=dog",
+        "headers": [
+          [
+            "date",
+            "Tue, 20 Apr 2021 02:07:55 GMT"
+          ],
+          [
+            "content-type",
+            "application/json"
+          ],
+          [
+            "content-length",
+            "18"
+          ]
+        ],
+        "body_utf8": "{\"hello\": \"world\"}"
+      },
+      "signature_base": "\"date\": Tue, 20 Apr 2021 02:07:55 GMT\n\"@method\": POST\n\"@path\": /foo\n\"@authority\": example.com\n\"content-type\": application/json\n\"content-length\": 18\n\"@signature-params\": (\"date\" \"@method\" \"@path\" \"@authority\" \"content-type\" \"content-length\");created=1618884473;keyid=\"test-key-ed25519\"",
+      "signature_input_header": "sig-b26=(\"date\" \"@method\" \"@path\" \"@authority\" \"content-type\" \"content-length\");created=1618884473;keyid=\"test-key-ed25519\"",
+      "signature_header": "sig-b26=:wqcAqbmYJ2ji2glfAMaRy4gruYYnx2nEFN2HN6jrnDnQCK1u02Gb04v9EDgwUPiu4A0w6vuQv5lIp5WPpBKRCw==:",
+      "ed25519": {
+        "_comment": "RFC 9421 Appendix B.1.4 test-key-ed25519, PKCS#8/SPKI PEM bodies decoded to their raw 32-byte halves.",
+        "private_key_seed_hex": "9f8362f87a484a954e6e740c5b4c0e84229139a20aa8ab56ff66586f6a7d29c5",
+        "public_key_hex": "26b40b8f93fff3d897112f7ebc582b232dbd72517d082fe83cfb30ddce43d1bb",
+        "signature_b64": "wqcAqbmYJ2ji2glfAMaRy4gruYYnx2nEFN2HN6jrnDnQCK1u02Gb04v9EDgwUPiu4A0w6vuQv5lIp5WPpBKRCw=="
+      }
+    },
+    "synthera_request_no_query": {
+      "_comment": "The SYNTHERA covered set on POST /policy/evaluate with NO query string. Pins the §2.2.7 rule that an absent query is the '?' character alone, which is the single easiest place for a partner SDK to emit an empty string instead and fail with '401 proof of possession failed' and no diagnostic.",
+      "covered_components": [
+        "@method",
+        "@authority",
+        "@path",
+        "@query",
+        "content-digest",
+        "x-synthera-vaid",
+        "x-synthera-tenant"
+      ],
+      "signature_params": {
+        "created": 1764547200,
+        "nonce": "6f1d8c3b9a2e4f507182a3b4c5d6e7f8",
+        "keyid": "11111111-1111-1111-1111-111111111111",
+        "alg": "ed25519"
+      },
+      "request": {
+        "method": "POST",
+        "authority": "edge.synthera.example",
+        "path": "/policy/evaluate",
+        "query": null,
+        "headers": [
+          [
+            "content-digest",
+            "sha-256=:ymRD1f1WDJFBc2F4wBaVFCxriJwTNVnbCQ9pxGSFcP4=:"
+          ],
+          [
+            "x-synthera-vaid",
+            "eyJ2YWlkSWQiOiIxMTExMTExMS0xMTExLTExMTEtMTExMS0xMTExMTExMTExMTEifQ=="
+          ],
+          [
+            "x-synthera-tenant",
+            "accept-s932-04"
+          ]
+        ],
+        "body_b64": "eyJhY3Rpb24iOiJwYXltZW50cy5yZWZ1bmQiLCJyZXNvdXJjZSI6Imludi05OTEyIn0="
+      },
+      "signature_base": "\"@method\": POST\n\"@authority\": edge.synthera.example\n\"@path\": /policy/evaluate\n\"@query\": ?\n\"content-digest\": sha-256=:ymRD1f1WDJFBc2F4wBaVFCxriJwTNVnbCQ9pxGSFcP4=:\n\"x-synthera-vaid\": eyJ2YWlkSWQiOiIxMTExMTExMS0xMTExLTExMTEtMTExMS0xMTExMTExMTExMTEifQ==\n\"x-synthera-tenant\": accept-s932-04\n\"@signature-params\": (\"@method\" \"@authority\" \"@path\" \"@query\" \"content-digest\" \"x-synthera-vaid\" \"x-synthera-tenant\");created=1764547200;nonce=\"6f1d8c3b9a2e4f507182a3b4c5d6e7f8\";keyid=\"11111111-1111-1111-1111-111111111111\";alg=\"ed25519\"",
+      "signature_input_header": "sig1=(\"@method\" \"@authority\" \"@path\" \"@query\" \"content-digest\" \"x-synthera-vaid\" \"x-synthera-tenant\");created=1764547200;nonce=\"6f1d8c3b9a2e4f507182a3b4c5d6e7f8\";keyid=\"11111111-1111-1111-1111-111111111111\";alg=\"ed25519\"",
+      "signature_header": "sig1=:Y/7o6jvDdzVobB4+7+s9UbzVBhudXZbfix9ucuAqCR06YlzI+JwfLXVj0HUjGaA71iBswYRz9Jg1oZQiHOiWDA==:",
+      "ed25519": {
+        "_comment": "Deterministic test seed, the same one operator_pop_v1.json uses, so the derived public key is identical across both vectors. The signature here was produced by an INDEPENDENT Python construction of the base string and Ed25519, not by the Rust implementation it checks.",
+        "private_key_seed_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "public_key_hex": "03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8",
+        "signature_hex": "63fee8ea3bc37735686c1e3eefeb3d51bcd5061b9d5d96df8b1f6e72e02a091d3a625cc8f89c1f2d7563d0752319a03bd6206cc18473f49835a194221ce8960c"
+      }
+    },
+    "synthera_request_with_query": {
+      "_comment": "The SYNTHERA covered set on GET /audit WITH a query, and an EMPTY body. Pins the two gaps #260 §1.2 found in the custom scheme: @query is covered, so '?event_type=policy.decision' can no longer be swapped under a valid signature; and the Content-Digest of an empty body is a real digest, not an omitted field.",
+      "covered_components": [
+        "@method",
+        "@authority",
+        "@path",
+        "@query",
+        "content-digest",
+        "x-synthera-vaid",
+        "x-synthera-tenant"
+      ],
+      "signature_params": {
+        "created": 1764547260,
+        "nonce": "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+        "keyid": "22222222-2222-2222-2222-222222222222",
+        "alg": "ed25519"
+      },
+      "request": {
+        "method": "GET",
+        "authority": "edge.synthera.example",
+        "path": "/audit",
+        "query": "event_type=policy.decision&limit=50",
+        "headers": [
+          [
+            "content-digest",
+            "sha-256=:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=:"
+          ],
+          [
+            "x-synthera-vaid",
+            "eyJ2YWlkSWQiOiIyMjIyMjIyMi0yMjIyLTIyMjItMjIyMi0yMjIyMjIyMjIyMjIifQ=="
+          ],
+          [
+            "x-synthera-tenant",
+            "accept-s932-04"
+          ]
+        ],
+        "body_b64": ""
+      },
+      "signature_base": "\"@method\": GET\n\"@authority\": edge.synthera.example\n\"@path\": /audit\n\"@query\": ?event_type=policy.decision&limit=50\n\"content-digest\": sha-256=:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=:\n\"x-synthera-vaid\": eyJ2YWlkSWQiOiIyMjIyMjIyMi0yMjIyLTIyMjItMjIyMi0yMjIyMjIyMjIyMjIifQ==\n\"x-synthera-tenant\": accept-s932-04\n\"@signature-params\": (\"@method\" \"@authority\" \"@path\" \"@query\" \"content-digest\" \"x-synthera-vaid\" \"x-synthera-tenant\");created=1764547260;nonce=\"a1b2c3d4e5f60718293a4b5c6d7e8f90\";keyid=\"22222222-2222-2222-2222-222222222222\";alg=\"ed25519\"",
+      "signature_input_header": "sig1=(\"@method\" \"@authority\" \"@path\" \"@query\" \"content-digest\" \"x-synthera-vaid\" \"x-synthera-tenant\");created=1764547260;nonce=\"a1b2c3d4e5f60718293a4b5c6d7e8f90\";keyid=\"22222222-2222-2222-2222-222222222222\";alg=\"ed25519\"",
+      "signature_header": "sig1=:ng8mCTeuJyg2zIEFxw4+gyN766cja6f6F5Yzv0FjrM0XlMyhur3n4+5XRajOkJMMp0IiWCsIC4b+LlLUM4+RAA==:",
+      "ed25519": {
+        "_comment": "Deterministic test seed, the same one operator_pop_v1.json uses, so the derived public key is identical across both vectors. The signature here was produced by an INDEPENDENT Python construction of the base string and Ed25519, not by the Rust implementation it checks.",
+        "private_key_seed_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "public_key_hex": "03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8",
+        "signature_hex": "9e0f260937ae272836cc8105c70e3e83237beba7236ba7fa179633bf4163accd1794cca1babde7e3ee5745a8ce90930ca74222582b080b86fe2e52d4338f9100"
+      }
+    }
+  }
+}
