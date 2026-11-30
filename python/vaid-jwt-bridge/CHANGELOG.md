@@ -6,6 +6,57 @@ here. This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0
 This package versions **independently** of `vaid-mint`; a shared version
 number between them is a coincidence, not a guarantee.
 
+## [Unreleased]
+
+### Added
+
+- **`cnf.jkt` (RFC 7800) on every issued token**, derived from the **leaf
+  VAID's verified `public_key_der`** — the holder's own BYO key, registered at
+  mint against a `MintPopPayload` proof of possession. The issued JWT is now
+  sender-constrained rather than bearer.
+
+  Until now every mitigation in profile §7 was a *lifetime* control — 5-minute
+  default TTL, `exp` bounded by the leaf, revocation re-checked per exchange,
+  nothing cached or re-served. Each bounds the window in which a stolen token
+  is useful; none binds the token to a holder, and that window is exactly the
+  window in which revocation does not apply.
+
+  No new request parameter, no new trust anchor, no new presenter-controlled
+  input, and no new dependency: the key is one the bridge has already verified
+  by the time §2 passes, and the thumbprint uses the `rfc8785` canonicalization
+  already in the package.
+
+- **Normative spec text**: `docs/jwt/v1/profile.md` §10, plus a §0 reference to
+  RFC 7800 and a §7 security note. Appended as §10 rather than inserted next to
+  §3 deliberately — renumbering §5–§9 would silently invalidate every `§n`
+  reference in this document and in `gateways.md`.
+
+### The two traps this had to avoid, both now pinned by tests
+
+- **Not `kernel_key_thumbprint`.** That field is on every VAID document, sits
+  next to the key you want, and is the *issuer's* signing key. A `cnf.jkt`
+  naming it is satisfied by every agent in the trust domain at once — not bound
+  at all, while looking bound, and green in any test that only asserts `cnf` is
+  present.
+- **Not the array form.** `public_key_der` is a JSON array of integers 0–255
+  (the name is historical and does not mean DER, `encoding.md` §E.4) while an
+  RFC 7638 JWK's key material is base64url (§E.16). The conversion is where
+  this fails silently: a well-formed thumbprint over the wrong bytes.
+
+`jkt` is the **bare** RFC 7800 §3.5 thumbprint, not the RFC 9278 URI form
+`kernel_key_thumbprint` returns.
+
+### Not adopted
+
+**RFC 9449 DPoP.** A DPoP proof does not cover the request body, and where
+these tokens front a decision endpoint the body *is* the action being
+authorized. Adopting `cnf` commits this profile to no part of DPoP — RFC 7800
+defines the claim; RFC 9449 is only one consumer of it.
+
+### Not released
+
+No version bump here: the release is the maintainer's call.
+
 ## [0.2.1] — UNRELEASED
 
 This release exists because of [GHSA-3664-9ghr-pjqc](https://github.com/solara-associates/vaid/security/advisories/GHSA-3664-9ghr-pjqc), the `vaid-mint` 0.11.0 delegation-depth fix.
