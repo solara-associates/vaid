@@ -41,6 +41,19 @@ pub const HEADER_NONCE: &str = "x-synthera-nonce";
 /// HTTP header carrying the base64 Ed25519 signature over the canonical
 /// [`RequestAuthPayload`] bytes.
 pub const HEADER_SIGNATURE: &str = "x-synthera-signature";
+/// HTTP header carrying the caller's tenant id.
+///
+/// Added for the RFC 9421 scheme ([`crate::rfc9421`]), where it is a **covered
+/// component** rather than a field inside a signed JSON payload.
+///
+/// It is a transport echo and **never an authority**: a verifier takes the
+/// tenant from the verified VAID and then checks this header AGREES with it.
+/// Reading the tenant off the header instead would let a caller name someone
+/// else's tenant, which is precisely the property
+/// `principal_tenant_comes_from_vaid_not_body_claim` exists to prevent. It is
+/// covered by the signature so that it cannot be rewritten in flight, not so
+/// that it can be believed.
+pub const HEADER_TENANT: &str = "x-synthera-tenant";
 
 /// The exact payload a holder signs per request. Binds the request material so a
 /// captured signature cannot be lifted onto a different request or replayed:
