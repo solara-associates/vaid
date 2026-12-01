@@ -9,6 +9,37 @@ their changelogs are separate files (`crates/vaid-mint/CHANGELOG.md` covers Rust
 Where a change lands in both, as 0.1.2 does, each changelog documents its own
 language's behavior.
 
+## [0.12.0]
+
+### Changed — the `vaid-pop` bound admits 0.3.x
+
+Published `vaid-mint` 0.11.0 declares `vaid-pop>=0.2.0,<0.3`. `vaid-pop` 0.3.0
+is now on PyPI, so **that bound makes the two uninstallable together** — and it
+is not a theoretical conflict:
+
+- it broke two required CI checks on #180 with `ResolutionImpossible`, and
+- it is what stops the seven committed `requirements.lock` files naming
+  `vaid-pop==0.3.0`, because five of them also pin `vaid-mint==0.11.0` and
+  `pip-audit` resolves every lock from PyPI.
+
+The bound was widened to `<0.4` on #180; **this release is what carries it to
+PyPI.** Until it publishes, the lock repin cannot be green anywhere.
+
+### Nothing in this package's own behaviour changed
+
+No API change, no wire change, no vector change. `vaid-mint` uses
+`vaid_pop.vaid_pop` (JCS→SHA-256→Ed25519), `request_auth` and `ports`, none of
+which 0.3.0 touches — its new `rfc9421` module is additive and this package
+does not import it. The frozen mint vectors are unchanged and still pass.
+
+### Why 0.12.0
+
+0.11.0 is published and immutable. Checked against the tag namespace before
+choosing: neither `python-vaid-mint-v0.12.0` nor the legacy bare
+`python-v0.12.0` exists (bare `python-v*` stops at 0.6.0), so nothing shadows
+it. Matches the Rust crate's 0.12.0 on the same change — a coincidence of the
+number, not a guarantee.
+
 ## [0.11.0] — UNRELEASED
 
 Published as [GHSA-3664-9ghr-pjqc](https://github.com/solara-associates/vaid/security/advisories/GHSA-3664-9ghr-pjqc).
