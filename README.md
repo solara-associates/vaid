@@ -479,7 +479,8 @@ The cross-language set:
 
 | vector | pins |
 |---|---|
-| `operator_pop_v1.json` | the request proof-of-possession path |
+| `request_sig_rfc9421_v1.json` | **the current request proof-of-possession path** — RFC 9421 HTTP Message Signatures + RFC 9530 `Content-Digest`, and the RFC's own Appendix B.2.6 Ed25519 vector as an external anchor |
+| `operator_pop_v1.json` | the **superseded** request PoP path, retained because VAID minting and completion records still use that primitive |
 | `mint_v1.json` | the signed VAID document |
 | `mint_pop_v1.json` | the mint-time proof-of-possession |
 | `chain_v1.json` | detached chain presentation |
@@ -491,6 +492,16 @@ The cross-language set:
 | `verdict_v1.json` | the negative path — which failure, not just that one occurred |
 | `pathquery_v1.json` | path-with-query canonicalization |
 | `completion_v1.json` | completion records |
+
+`request_sig_rfc9421_v1.json` is the one vector here whose expected bytes were
+**not produced by this project**. Its `rfc9421_appendix_b26` case is RFC 9421's
+own published signature over RFC 9421's own test key, so reproducing it is
+evidence of agreement with the standard rather than with ourselves — and the
+packaged firewalls treat the ABSENCE of that case as a `BLOCKER`, because a
+vector that lost its external anchor still passes every self-check. Its two
+`synthera_*` cases have no external truth and carry their `signature_base`
+verbatim instead, so a second implementation can diff a string rather than
+stare at a signature mismatch.
 
 Every vector above `verdict_v1.json` pins a success, and `chain_expiry_v1.json`
 carries its own positive controls for the same reason. That leaves a gap those

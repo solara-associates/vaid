@@ -463,6 +463,18 @@ jobs:
           cmp \
             crates/vaid-client/tests/vectors/operator_pop_v1.json \
             typescript/vaid-client/vectors/operator_pop_v1.json
+          # The RFC 9421 request-signing vector (vaid-pop 0.3.0 / npm 0.7.0).
+          # Three copies, one per language. This cmp is the only thing that makes
+          # "Rust == Python == TypeScript" true of the NEW scheme; each language's
+          # own firewall checks only its own vendored copy, so without this a
+          # per-language edit to the frozen base string passes three green
+          # firewalls while the three languages no longer agree.
+          cmp \
+            crates/vaid-pop/tests/vectors/request_sig_rfc9421_v1.json \
+            python/vaid-pop/vaid_pop/vectors/request_sig_rfc9421_v1.json
+          cmp \
+            crates/vaid-pop/tests/vectors/request_sig_rfc9421_v1.json \
+            typescript/vaid-pop/vectors/request_sig_rfc9421_v1.json
       # (b) Re-run BOTH conformance suites against their vendored vectors so this
       # single job proves: Rust output == vector AND Python output == vector, and
       # (via the cmp above) the two vectors are the same bytes ⇒ Rust == Python.
