@@ -2,12 +2,48 @@
 
 All notable changes to `vaid-skill`. This project follows semantic versioning.
 
-## 0.2.0 — unreleased
+## 0.3.0 — unreleased
 
-**Held: this release does not publish until SYNTHERA production runs
-vaid-mint 0.11.0 (the #177 cutover), per the sync rule.** See vaid#138.
+**STILL HELD. This release does not publish until SYNTHERA production runs the
+`vaid-mint` version this package depends on** — the sync rule, vaid#138, which
+is still OPEN. The hold has not been satisfied and the bar has in fact MOVED:
+it was written for the 0.11.0 cutover, and the dependency is now `^0.12.0`.
+Production is not on either. Pushing the release tag publishes a package whose
+own test for a real substrate-minted VAID is `skip`ped.
+
+**Why 0.3.0 and not 0.2.0, which was never published.** The number was free —
+npm has only 0.1.0–0.1.3 and no `npm-vaid-skill-v0.2.0` tag exists — so
+shipping 0.2.0 was available. It is the wrong answer anyway, because `0.2.0`
+had already been *written down* as one specific release: the `^0.11.0`
+cutover, with its own hold and its own known gap, and vaid#138 refers to it by
+that number. Since then the dependencies moved twice more, the second time
+across the RFC 9421 wire-format change in `vaid-pop` 0.7.0. Reusing 0.2.0
+would make one version number denote two different dependency sets depending
+on whether you read the changelog or the manifest — and the 0.2.0 entry is
+cited in an open issue, so the stale reading is the one someone follows.
 
 ### Changed
+
+- **`vaid-pop` dependency bumped to `^0.7.0`, which is the RFC 9421 cutover**
+  (vaid-pop 0.3.0 on crates.io/PyPI, 0.7.0 on npm — the npm line is ahead
+  because legacy `npm-v0.4.0`–`0.6.0` tags shadow those numbers). Request
+  signing is now RFC 9421 HTTP Message Signatures with RFC 9530
+  `Content-Digest` over `@method @authority @path @query content-digest`,
+  replacing the custom scheme that signed `SHA-256(JCS(payload))`. This is a
+  wire-format change: a `vaid present` from this release is not verifiable by
+  a pre-0.7.0 verifier, and vice versa.
+
+  **The old range was not broken — it RESOLVED.** `^0.4.0` picked up
+  `vaid-pop@0.3.1`, the last npm release before the cutover, so every check
+  stayed green while the skill shipped the superseded scheme. A range that
+  resolves is indistinguishable from a range that resolves to the right thing;
+  only reading what npm actually installed showed it.
+
+- **`vaid-mint` dependency bumped to `^0.12.0`** (from the `^0.11.0` written
+  into the unpublished 0.2.0 entry below), matching the vaid-mint release that
+  depends on `vaid-pop` 0.3.
+
+### Folded in from 0.2.0, which was never published
 
 - **`vaid-mint` dependency bumped from `^0.8.0` to `^0.11.0`.** `--scope`
   entries are now built with the SDK's own `prefixEntry`, matching the v4
@@ -22,8 +58,10 @@ vaid-mint 0.11.0 (the #177 cutover), per the sync rule.** See vaid#138.
   vaid-mint 0.11.0's verifier (the v3 and v4 canonical signing bytes differ,
   so the old signature does not verify under the v4 recomputation). The test
   covering it is marked `skip` rather than weakened or deleted — see vaid#138.
-  Resolved when production is confirmed on vaid-mint 0.11.0 and the fixture
-  is refreshed with a genuine v4 capture.
+  Resolved when production is confirmed on the depended-upon vaid-mint — now
+  0.12.0, not the 0.11.0 this gap was first written against — and the fixture
+  is refreshed with a genuine v4 capture. STILL OPEN at 0.3.0: the only
+  evidence that a real substrate-minted VAID verifies is a skipped test.
 
 ## 0.1.3 — 2026-08-10
 

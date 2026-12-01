@@ -6,7 +6,27 @@ here. This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0
 This package versions **independently** of `vaid-mint`; a shared version
 number between them is a coincidence, not a guarantee.
 
-## [Unreleased]
+## [0.3.0] — 2026-12-01
+
+**MINOR-BUT-BREAKING, deliberately, and the reason is the whole change.** Under
+0.x SemVer a minor bump is where a breaking change goes, and this one alters
+the artefact the package *produces*, not merely what it accepts: every issued
+token now carries `cnf`.
+
+A token with `cnf` is sender-constrained (RFC 7800 §3.1). A conforming audience
+that honours it will begin REQUIRING proof of possession from the presenter —
+so a holder that could previously hand the token on finds it refused, without
+having asked for anything to change. The claim is added unconditionally
+(`exchange.py`: *"an issued token with no `cnf` is a bearer token, and making it
+optional would mean the bridge's strongest property could be switched off by
+configuration without the audience being able to tell the difference"*), so
+there is no opt-in flag to hide behind either.
+
+That is exactly the reasoning applied to `vaid-pop` 0.3.0 for RFC 9421 one week
+earlier: anyone on `^0.2` would otherwise pick up a new wire format without
+opting in. `0.2.2` would have delivered this silently to every caller on
+`vaid-jwt-bridge>=0.2,<0.3`.
+
 
 ### Added
 
