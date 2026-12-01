@@ -22,7 +22,7 @@
 # Bump to 0.3.0 AFTER `python-vaid-pop-v0.3.0` is published. Until then the
 # in-tree jobs install vaid-pop from the tree (`pip install ./python/vaid-pop`),
 # which is why they are unaffected by this pin.
-vaid-pop==0.2.0
+vaid-pop==0.3.0
 
 PyYAML==6.0.3
 Pygments==2.21.0
