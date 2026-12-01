@@ -24,7 +24,10 @@ no change to the VAID document format, the mint, or `vaid_mint` itself.
 - **RFC 7519** — JSON Web Token (JWT).
 - **RFC 7515** — JSON Web Signature (JWS).
 - **RFC 7517** — JSON Web Key (JWK) and JWK Set.
-- **RFC 7638** — JSON Web Key (JWK) Thumbprint. Used here for `kid` derivation.
+- **RFC 7638** — JSON Web Key (JWK) Thumbprint. Used here for `kid` derivation
+  and for the `cnf.jkt` confirmation value (§10).
+- **RFC 7800** — Proof-of-Possession Key Semantics for JWTs. Defines the `cnf`
+  claim and its `jkt` member (§3.5).
 - **RFC 8037** — EdDSA and Ed25519 for JOSE (`alg: EdDSA`, `kty: OKP`,
   `crv: Ed25519`).
 - **RFC 7518 §3.4 / §6.2.1** — ECDSA with P-256 (`alg: ES256`, `kty: EC`,
@@ -156,6 +159,7 @@ On a full pass, the bridge issues a JWT with:
 | `jti` | a fresh random identifier (UUIDv4), unique per issued token |
 | `sub` | see §4 |
 | `act` | see §4; **omitted** when the leaf has no parent (no delegation occurred) |
+| `cnf` | see §10 — **always present**; makes the token sender-constrained |
 | `vaid` | see §5 |
 
 ### 3.1 `exp` — short-lived, and never past the leaf
@@ -320,6 +324,13 @@ partially-populated response.
   having performed §2 correctly at issuance time. The bridge is a trust
   boundary, not a transparent relay — it must be operated with the same care as
   any token issuer.
+- **The token is sender-constrained, and the bullets below are no longer the
+  whole story.** Every issued token carries `cnf.jkt` (§10), binding it to the
+  leaf VAID's own key. The lifetime controls below still apply and still
+  matter, but they bound the window rather than closing it; `cnf` is what
+  stops the token being a bearer credential — **provided the verifier demands
+  the proof.** A gateway that reads `cnf` and does not challenge the holder
+  gains nothing from it.
 - **Keep `exp` short.** §3.1 fixes a 5-minute default specifically so that a
   compromised or misused JWT has a short window, and so that the bridge's
   per-exchange revocation check (next bullet) stays meaningfully fresh relative
@@ -374,3 +385,99 @@ chain could not be mapped to RFC 8693 `act` claims unambiguously. §4 gives a
 total, order-preserving construction directly from the chain structure
 `vaid_mint.chain` already produces, with no case requiring a judgment call. The
 halt condition was evaluated and does not apply.
+
+---
+
+## 10. `cnf` — the token is sender-constrained (RFC 7800)
+
+**Status: normative. Every issued token carries it.**
+
+> **Why this section is numbered 10 and not inserted next to §3.** Renumbering
+> §5–§9 would silently invalidate every `§n` reference in this document, in
+> `gateways.md`, and in anything downstream that cites them. The section order
+> is not the reading order.
+
+### 10.1 The claim
+
+```json
+"cnf": { "jkt": "<base64url RFC 7638 thumbprint of the leaf VAID's public key>" }
+```
+
+`jkt` is the **bare** thumbprint, per RFC 7800 §3.5 — *not* the RFC 9278 URI
+form that `kernel_key_thumbprint` carries inside a VAID document. The two
+differ only by a prefix, which is exactly why the wrong one is easy to emit and
+produces a `cnf` no RFC 7800 verifier matches, with nothing naming the cause.
+
+The thumbprint is computed over the three required OKP members `crv`, `kty`,
+`x` (RFC 8037 §2), canonicalized per RFC 7638. Implementations SHOULD compute
+it with the RFC 8785 (JCS) implementation they already have rather than adding
+a JOSE dependency: JCS sorts keys by UTF-16 code unit and `crv` < `kty` < `x`,
+so the output is byte-identical, and member selection is the part of RFC 7638
+that is actually easy to get wrong.
+
+Correctness MUST be pinned against the published **RFC 8037 Appendix A.3**
+thumbprint vector, not only against other implementations of this profile.
+
+### 10.2 Which key — and the failure that looks like success
+
+The confirmation key is the **leaf VAID's own `public_key_der`**: the holder's
+BYO key, registered at mint against a `MintPopPayload` proof of possession
+(`docs/spec/encoding.md` §E.4). By the time §2 has passed, the bridge has
+verified that key authentic, kernel-signed and in-chain, so this introduces
+**no new request parameter, no new trust anchor, and no new
+presenter-controlled input**.
+
+> **It MUST NOT be `kernel_key_thumbprint`.** That field is on every VAID
+> document, sits next to the key you want, and is the *issuer's* signing key. A
+> `cnf.jkt` naming it is satisfied by **every agent in the trust domain at
+> once** — not bound at all, while looking bound, and green in any test that
+> only asserts `cnf` is present.
+
+> **The encodings differ, deliberately.** `public_key_der` is a JSON **array of
+> integers 0–255** — the name is historical and does not mean DER
+> (`encoding.md` §E.4) — while an RFC 7638 JWK's key material is **base64url**
+> (§E.16, which flags the asymmetry as "easy to trip on"). That conversion is
+> where this fails silently: the result is a well-formed thumbprint over the
+> wrong bytes, presenting as a `cnf` mismatch with no diagnostic.
+
+The governing discipline is the one `headless-edge/src/identity.rs` states: the
+thumbprint is **computed from the key presented and verified, never accepted as
+an assertion about it**. *"'Verified' must not come to mean 'verified under
+some key we hold'."*
+
+### 10.3 What this changes, and what it does not
+
+Before `cnf`, every mitigation in §7 was a **lifetime** control — a 5-minute
+default TTL, `exp` bounded by the leaf, revocation re-checked per exchange,
+nothing cached or re-served. Each bounds the window in which a stolen token is
+useful. **None of them binds the token to a holder**, and that window is
+exactly the window in which revocation does not apply: the per-exchange check
+is strict *at issuance* and says nothing about minute four.
+
+`cnf.jkt` is the only one of these that answers the objection rather than
+shortening it.
+
+It does **not**, on its own, make the token unusable by a thief. `cnf` is a
+declaration *by the issuer* about which key the presenter must prove; it takes
+a **verifier that demands that proof** to have any effect. A gateway that reads
+`cnf` and does not challenge the holder is in exactly the position it was in
+before. See `gateways.md`.
+
+`token_type: N_A` remains correct per RFC 8693 §2.2.1 and is **not** a
+statement about whether the credential is bearer; §10 is.
+
+### 10.4 Not adopted: RFC 9449 DPoP
+
+DPoP is the obvious way to spend a `cnf.jkt`, and it is declined here on one
+decisive ground: **a DPoP proof does not cover the request body.** Where this
+profile's tokens front a decision endpoint, the body *is* the action being
+authorized, and a proof that leaves what was asked uncovered is not a proof of
+the request. `htu` also excludes the query string.
+
+Adopting `cnf` commits this profile to **no part of DPoP**. RFC 7800 defines
+the claim; RFC 9449 is merely one consumer of it.
+
+Where a per-request proof is wanted, the recommended pairing is **RFC 9421 HTTP
+Message Signatures** with the token's hash as a covered component — one proof
+covering body *and* token, under the signing scheme `vaid-pop` 0.3.0 already
+implements.

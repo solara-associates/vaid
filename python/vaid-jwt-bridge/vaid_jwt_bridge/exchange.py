@@ -23,7 +23,7 @@ from vaid_mint.document import boundary_is_evaluable, is_expired_at
 from vaid_mint.revocation import RevocationCheck, RevocationStatus, assemble_lineage
 from vaid_mint.verify import VaidVerdict, verify_vaid_authenticity_graded
 
-from vaid_jwt_bridge.claims import build_sub_and_act, build_vaid_claim
+from vaid_jwt_bridge.claims import build_cnf, build_sub_and_act, build_vaid_claim
 from vaid_jwt_bridge.keys import Signer
 from vaid_jwt_bridge.trust import TrustedIssuers, require_domain_binding
 
@@ -350,6 +350,12 @@ def exchange(
         "exp": exp,
         "jti": str(uuid.uuid4()),
         "sub": sub,
+        # RFC 7800 proof-of-possession, over the LEAF's own key (profile SS6).
+        # Unconditional: an issued token with no `cnf` is a bearer token, and
+        # making it optional would mean the bridge's strongest property could
+        # be switched off by configuration without the audience being able to
+        # tell the difference.
+        "cnf": build_cnf(leaf),
         "vaid": vaid_claim,
     }
     if act is not None:
