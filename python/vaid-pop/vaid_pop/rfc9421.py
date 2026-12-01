@@ -50,6 +50,7 @@ __all__ = [
     "RequestContext",
     "SignatureParams",
     "SYNTHERA_COMPONENTS",
+    "authority_from_url",
     "content_digest_sha256",
     "is_normal_form_path",
     "normalise_path",
@@ -160,6 +161,29 @@ class RequestContext:
         if not values:
             return None
         return ", ".join(values)
+
+
+def authority_from_url(base_url: str) -> str:
+    """The ``@authority`` component value for a URL (§2.2.3).
+
+    Lowercased host, and the **default port omitted** — §2.2.3 normalises per
+    RFC 9110 §4.2.3, so a signer that named ``host:443`` where the verifier
+    derives ``host`` fails with no diagnostic.
+
+    This lives here, with the other component rules, because it IS one. It was
+    briefly copied into five callers (the acceptance script, three framework
+    integrations and a probe) before that became obvious; five copies of a
+    normalisation rule is five places for it to drift from the verifier.
+    """
+    from urllib.parse import urlsplit
+
+    parsed = urlsplit(base_url)
+    host = (parsed.hostname or "").lower()
+    port = parsed.port
+    default = {"https": 443, "http": 80}.get(parsed.scheme)
+    if port is None or port == default:
+        return host
+    return f"{host}:{port}"
 
 
 def normalise_path(path: str) -> str:

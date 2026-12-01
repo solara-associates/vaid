@@ -9,7 +9,7 @@ independently and their numbers legitimately diverge; a shared version number is
 coincidence, not a guarantee. Byte-identity between the three is asserted by the
 frozen conformance vectors, never by the version number.
 
-## [0.4.0]
+## [0.7.0]
 
 ### Added — RFC 9421 is now the per-request signing scheme
 
@@ -32,14 +32,35 @@ frozen conformance vectors, never by the version number.
   exactly when a drift goes unseen.
 - The firewall's PASS line now names the RFC 9421 cases it checked.
 
-### Why 0.4.0 and not 0.3.2
+### Why 0.7.0, and not 0.4.0 as first proposed
 
 This is a breaking wire-format change and must be a version a consumer opts
-into. It is **0.4.0 rather than 0.3.0** only because this package was already
-past 0.3.x when the scheme landed — the Rust crate and the Python package took
-0.3.0 on the same change. The three packages are versioned independently and
-their numbers legitimately diverge; byte-identity is asserted by the frozen
-vectors, never by the version number.
+into. Choosing WHICH version took two attempts, and the reason is worth
+recording because it is not guessable from the manifest.
+
+`0.4.0` was the obvious next minor after `0.3.1`. It is **unusable**. This
+repository carries LEGACY UNSCOPED npm tags — `npm-v0.3.0`, `npm-v0.4.0`,
+`npm-v0.4.1`, `npm-v0.5.0`, `npm-v0.6.0` — from before each npm package had
+its own scoped tag, and `scripts/verify-package-versions.mjs` lists
+`npm/vaid-pop` among the packages whose bare tags resolve (because `npm-v0.3.0`
+genuinely WAS a joint vaid-pop/vaid-mint/vaid-client release, and its tag
+message says so). `npm-v0.4.0` through `npm-v0.6.0`, by that same file's
+documentation, are **vaid-mint-only** bumps.
+
+So publishing npm `vaid-pop` at any of 0.4.0, 0.4.1, 0.5.0 or 0.6.0 produces a
+package whose "release tag" resolves to a commit that bumped a DIFFERENT
+package — and registry-parity reports it as *"TAGGED as released but NOT on the
+registry — the release half-happened"*. Not a false positive: the tag really
+does exist and really does not describe this release.
+
+`0.7.0` is the first minor above every legacy bare tag, so it is shadowed by
+nothing. It is a larger jump than the change warrants and that is the lesser
+cost; the alternative was editing a verification script to accommodate a
+version number.
+
+The three packages are versioned independently and their numbers legitimately
+diverge — Rust and Python took 0.3.0 for this same change. Byte-identity is
+asserted by the frozen vectors, never by the version number.
 
 ### Not changed
 

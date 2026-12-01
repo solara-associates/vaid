@@ -173,3 +173,35 @@ def test_the_frozen_parameter_order_is_the_one_the_library_emits():
         "pyauth emits created, keyid, alg, nonce and cannot be told otherwise; "
         f"our frozen order must match it. Got: {input_value}"
     )
+
+
+# ── authority_from_url ────────────────────────────────────────────────────────
+#
+# Lives in this file because the rule it implements is §2.2.3's, and §2.2.3 is
+# what the library above agrees with us about. A caller that got this wrong
+# would produce a signature naming `host:443` where every verifier derives
+# `host`, and the symptom is a 401 with nothing naming the port.
+
+
+def test_authority_from_url_omits_the_default_port():
+    from vaid_pop.rfc9421 import authority_from_url
+
+    assert authority_from_url("https://edge.example") == "edge.example"
+    assert authority_from_url("https://edge.example:443") == "edge.example"
+    assert authority_from_url("http://edge.example:80") == "edge.example"
+
+
+def test_authority_from_url_keeps_a_non_default_port():
+    """A local harness binds 127.0.0.1:8080, and that port IS part of the
+    authority the client addressed — dropping it would make every local test
+    sign for a host it did not call."""
+    from vaid_pop.rfc9421 import authority_from_url
+
+    assert authority_from_url("https://edge.example:8443") == "edge.example:8443"
+    assert authority_from_url("http://127.0.0.1:8080") == "127.0.0.1:8080"
+
+
+def test_authority_from_url_lowercases_the_host_and_ignores_path_and_query():
+    from vaid_pop.rfc9421 import authority_from_url
+
+    assert authority_from_url("https://EDGE.Example/policy/evaluate?q=1") == "edge.example"

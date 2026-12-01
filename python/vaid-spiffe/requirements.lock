@@ -12,7 +12,7 @@
 # their versions are pinned for the record of what this lock was proven
 # against.
 vaid-mint==0.11.0
-vaid-pop==0.2.0
+vaid-pop==0.3.0
 
 PyJWT==2.15.1
 Pygments==2.21.0

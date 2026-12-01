@@ -12,7 +12,7 @@
 # PyPI here; their versions are pinned for the record of what this lock
 # was proven against.
 vaid-mint==0.11.0
-vaid-pop==0.2.0
+vaid-pop==0.3.0
 
 Pygments==2.21.0
 cffi==2.1.1

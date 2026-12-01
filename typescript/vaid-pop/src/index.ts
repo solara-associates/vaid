@@ -13,7 +13,7 @@
  * copies in CI): if these bytes ever diverge from Rust or Python, the
  * conformance gate is a BLOCKER.
  *
- * As of 0.4.0 the PER-REQUEST scheme is RFC 9421 HTTP Message Signatures with
+ * As of 0.7.0 the PER-REQUEST scheme is RFC 9421 HTTP Message Signatures with
  * RFC 9530 `Content-Digest` — see `./rfc9421.js`, pinned by
  * `request_sig_rfc9421_v1.json`. The custom contract below is RETAINED for VAID
  * minting and completion records, which are separate schemes, and is no longer

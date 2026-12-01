@@ -11,7 +11,7 @@
 # (built from python/vaid-pop), not resolved from
 # PyPI here; its version is pinned for the record of what this lock
 # was proven against.
-vaid-pop==0.2.0
+vaid-pop==0.3.0
 
 PyYAML==6.0.3
 Pygments==2.21.0

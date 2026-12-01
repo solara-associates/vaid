@@ -463,7 +463,7 @@ jobs:
           cmp \
             crates/vaid-client/tests/vectors/operator_pop_v1.json \
             typescript/vaid-client/vectors/operator_pop_v1.json
-          # The RFC 9421 request-signing vector (vaid-pop 0.3.0 / npm 0.4.0).
+          # The RFC 9421 request-signing vector (vaid-pop 0.3.0 / npm 0.7.0).
           # Three copies, one per language. This cmp is the only thing that makes
           # "Rust == Python == TypeScript" true of the NEW scheme; each language's
           # own firewall checks only its own vendored copy, so without this a

@@ -7,9 +7,9 @@ This crate is a **separate, hand-written Rust implementation — not a build or 
 of the Python or TypeScript `vaid-pop` packages**. All three are versioned
 independently and their numbers legitimately diverge; a shared version number is a
 coincidence, not a guarantee. At the time of writing this crate is at 0.3.0, the
-Python package at 0.3.0 and the npm package at 0.4.0, and that is correct rather
+Python package at 0.3.0 and the npm package at 0.7.0, and that is correct rather
 than drift — the npm package was already past 0.3.x when the RFC 9421 scheme
-landed, so it took the next free minor rather than the same number. Byte-identity between the three is asserted by the frozen conformance
+landed AND every minor up to 0.6.0 is shadowed by a legacy unscoped npm tag, so it took the first unshadowed minor rather than the same number. Byte-identity between the three is asserted by the frozen conformance
 vectors, never by the version number.
 
 **This file starts at 0.2.0.** 0.1.0 (tag `rust-vaid-pop-v0.1.0`) predates it and is

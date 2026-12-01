@@ -12,7 +12,7 @@
 # PyPI here; their versions are pinned for the record of what this lock
 # was proven against.
 vaid-mint==0.11.0
-vaid-pop==0.2.0
+vaid-pop==0.3.0
 
 aiosqlite==0.22.1
 annotated-doc==0.0.6
