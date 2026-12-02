@@ -94,6 +94,42 @@ test('TEST 1 — BYPASS: revoking a parent rejects the child attenuated from it'
   );
 });
 
+test('TEST 1b — THREE-GENERATION CASCADE: revoking a middle link fails descendants, not ancestors', () => {
+  // Test 1 proves this one hop up; this proves it is the lineage, not just the
+  // immediate parent, that is consulted, and that the cascade does not run upward.
+  const issuer = vouchingIssuer();
+  const root = issueRoot(issuer, 'root');
+  const mid = issueChild(issuer, root, 'mid');
+  const leaf = issueChild(issuer, mid, 'leaf');
+
+  assert.equal(issuer.verifyVaid(root), true, 'root verifies before revocation');
+  assert.equal(issuer.verifyVaid(mid), true, 'mid verifies before revocation');
+  assert.equal(issuer.verifyVaid(leaf), true, 'leaf verifies before revocation');
+
+  issuer.revoke(mid.vaid_id);
+
+  assert.equal(
+    issuer.revocationStatus(leaf),
+    RevocationStatus.Revoked,
+    "a grandchild inherits a revoked middle link's revocation",
+  );
+  assert.equal(
+    issuer.verifyVaid(leaf),
+    false,
+    'CASCADE: a grandchild of a revoked middle link must not verify',
+  );
+
+  assert.equal(issuer.revocationStatus(mid), RevocationStatus.Revoked, 'the revoked link itself is Revoked');
+  assert.equal(issuer.verifyVaid(mid), false, 'revoked link must not verify');
+
+  assert.equal(
+    issuer.revocationStatus(root),
+    RevocationStatus.NotRevoked,
+    'an ancestor of the revoked link must still be NotRevoked',
+  );
+  assert.equal(issuer.verifyVaid(root), true, 'ancestor of a revoked descendant must still verify');
+});
+
 test('TEST 2 — RESTART TRUNCATION: an unresolvable lineage is Unavailable, never NotRevoked', () => {
   // With the lineage map cleared (process restart), a child whose parent can no
   // longer be resolved is Unavailable. Incomplete assembly must never be mistaken
@@ -183,6 +219,18 @@ test('cross-language scenarios — the (scenario → status) table all three lan
     const root = issueRoot(issuer, 'root');
     const child = issueChild(issuer, root, 'child');
     assert.equal(issuer.revocationStatus(child), RevocationStatus.NotRevoked);
+  }
+  // grandchild_middle_revoked: grandchild of a revoked middle link -> Revoked
+  // (R.4.4); the ancestor above the revoked link stays NotRevoked — the
+  // cascade runs down the lineage, never up it.
+  {
+    const issuer = vouchingIssuer();
+    const root = issueRoot(issuer, 'root');
+    const mid = issueChild(issuer, root, 'mid');
+    const leaf = issueChild(issuer, mid, 'leaf');
+    issuer.revoke(mid.vaid_id);
+    assert.equal(issuer.revocationStatus(leaf), RevocationStatus.Revoked);
+    assert.equal(issuer.revocationStatus(root), RevocationStatus.NotRevoked);
   }
   // child_parent_unresolvable: restart truncation  -> Unavailable (R.4.2)
   {
