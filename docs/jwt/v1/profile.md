@@ -1,6 +1,6 @@
 # VAID-to-JWT Token Bridge Profile v1
 
-**Status: draft.**
+**Status: implemented, published as vaid-jwt-bridge 0.3.0 (PyPI).**
 
 Defines a **token bridge**: a service that verifies a full VAID delegation chain
 and, only if verification fully passes, issues a short-lived standard JWT that a
