@@ -215,6 +215,152 @@ algorithm.
  and should not inherit the document path's algorithm choice by default
  without separately justifying the per-request overhead.
 
+### Hybrid Ed25519+ML-DSA
+
+§2's survey named "hybrid Ed25519+ML-DSA" as one of the three option
+families but did not analyse it. This subsection does, because §5 as
+accepted recommended ML-DSA-65 alone without saying why hybrid was rejected,
+and that gap is worth closing explicitly rather than leaving the choice
+looking undiscussed.
+
+**What hybrid would mean in VAID terms.** Two shapes are possible, and they
+are not the same decision:
+
+- **Two signatures on one document.** `sig_version = 4` (or whichever
+ integer Phase 0 assigns) would carry *both* a `kernel_signature` (Ed25519,
+ 64 bytes) and a second signed member, e.g. `kernel_signature_pq` (ML-DSA-65,
+ 3309 bytes), both computed over the same
+ `canonical_vaid_signing_bytes` preimage with `sig_version` fixed to the
+ hybrid value. A verifier running this scheme checks both; either failing is
+ `Inauthentic` for the whole document. This is additive to ADR-0010's
+ existing shape, not a departure from it: `sig_version` still names one
+ total, fixed scheme (ADR-0010 §1), it is simply a scheme whose signing
+ algorithm is "Ed25519 and ML-DSA-65 both," not a third primitive.
+- **A composite/combined scheme** (e.g. a single opaque signature blob
+ produced by a combiner construction, as some IETF hybrid-signature drafts
+ define). This ADR does not recommend this shape for VAID: it would make
+ `kernel_signature` an opaque blob whose two halves are not independently
+ inspectable, which works against `verify.rs`'s existing per-scheme,
+ per-hop verification model (ADR-0010 §2) and against this repository's
+ preference for named, typed members over packed encodings
+ (`document.rs`'s existing field list is itself evidence of that
+ preference, though this ADR does not cite a rule that states it directly).
+ The "two signatures on one document" shape above is the one this ADR
+ would adopt if hybrid is chosen.
+
+**Effect on document size.** Ed25519 contributes a fixed 64 bytes beside
+ML-DSA-65's 3309-byte signature and 1952-byte public key commitment (§2's
+table, FIPS 204/205 final, NIST, August 2024). Against a document that has
+already inflated by roughly 2-7 KB to carry ML-DSA alone (§2, "Effect on JCS
+document size"), an *additional* 64-byte Ed25519 signature is a sub-2%
+marginal increase, not a second order-of-magnitude cost. The dominant size
+cost of post-quantum readiness is ML-DSA's own key and signature, not
+whether Ed25519 rides alongside it. The same applies to a hybrid RFC 9421
+`Signature-Input`/`Signature` pair: 64 bytes added to the already-dominant
+~3.3 KB ML-DSA-65 cost named in §2.
+
+**Effect on JCS signing bytes.** Both signatures are computed over the same
+`canonical_vaid_signing_bytes` preimage (ADR-0010 §1's anti-downgrade
+property: `sig_version` is itself inside that preimage, so a document
+cannot be re-signed under a weaker single-algorithm scheme without the
+`sig_version` change itself breaking verification). No second
+canonicalization pass, no second hash, and no change to
+`canonical_vaid_signing_bytes` are required. This holds whether or not
+ML-DSA signing turns out to be non-deterministic (§4's open question 3);
+the preimage is identical either way, only the number of signature members
+hashed into the committed-to document, not the bytes being hashed, changes.
+
+**Effect on verifier logic.** A hybrid `sig_version` is one more total,
+named scheme under ADR-0010 §1-§3's existing mechanism, not a new
+mechanism: `UnsupportedSigVersion` already covers a verifier that has not
+been updated to recognise it (ADR-0010 §3, unchanged by this subsection),
+and mixed chains already permit a hybrid-signing issuer to delegate to an
+Ed25519-only or ML-DSA-only child, verified hop by hop, exactly as
+ADR-0010 §2 already specifies for any two differing schemes. The only new
+verifier work is that one scheme's verification function checks two
+signatures instead of one and reports `Inauthentic` if either fails - a
+change local to that scheme's implementation in each of the three
+languages, not to the verdict model, the chain-walking logic, or the trust
+bundle shape described in §3.
+
+**The case for hybrid.** A hybrid scheme survives either algorithm being
+individually broken or badly implemented: an attacker (or a correctness
+bug) that defeats ML-DSA alone still faces Ed25519, and vice versa. This is
+not a hypothetical concern for the specific library this ADR's §4 proposes
+as the Rust reference implementation - §2 already records that `ml-dsa`
+(RustCrypto) shipped a verification-correctness defect (repeated hint
+indices accepted, v0.1.0-rc.2, fixed in rc.4, GHSA-5x2r-hc65-25f9) in
+exactly the function a hybrid scheme would still have Ed25519 to fall back
+on. Regulatory and industry guidance is moving toward requiring hybrid,
+though the requirement is not uniform: BSI's Technical Guideline
+TR-02102-1 (version dated 23 January 2026) states that recommended
+quantum-safe mechanisms should be used "only in combination with a
+classic signature scheme" (source: BSI TR-02102-1, 23 January 2026,
+cross-checked against secondary coverage, not independently fetched from
+BSI's own site in this session - **unverified against the primary PDF**).
+ANSSI's position paper describes hybridation as "crucial and will be
+mandatory" for the first two phases of its own transition roadmap (source:
+ANSSI position paper on PQC transition, as summarized by secondary
+coverage accessed 5 December 2026 - **unverified against ANSSI's own
+publication**). NIST's draft transition guidance, by contrast, leaves the
+hybrid-or-standalone choice to each application and states it will
+accommodate hybrid modes in validation for implementers who want them,
+without mandating hybrid (source: NIST draft PQC transition guidance, as
+summarized by secondary coverage accessed 5 December 2026 - **unverified
+against the NIST publication directly**). None of these three sources was
+fetched from the issuing body's own site in this session; all three are
+flagged unverified at that level and should be confirmed against the
+primary document before this subsection's regulatory claims are relied
+on for a compliance decision.
+
+**The case against, in VAID's situation.** §1's net assessment already
+found that VAID's leaf-credential lifetimes (short-lived, substrate-set,
+typically renewed at roughly half-life per the anecdote ADR-0007 records)
+reduce forged-**document** risk from a broken signing algorithm to near
+zero regardless of which single algorithm signs it, because a forged leaf
+is close to worthless once it would also need to be forged *after* the
+original has expired. The asset actually at HNDL risk is the long-lived
+**signing key**, and §4 Phase 3 already proposes SLH-DSA, a second and
+differently-reasoned post-quantum primitive, for exactly that
+long-lived-key case - a root or intermediate issuer key does not need
+Ed25519 riding alongside its post-quantum signature to get a form of
+algorithm diversity; ADR-0010's mixed-chain mechanism already lets a
+root rotate to a new scheme while existing children remain under the old
+one, verified hop by hop, which is itself a gradual, staged transition
+without requiring any single document to carry two signatures. For a
+leaf credential specifically, where §1 already finds the HNDL exposure
+near zero, hybrid's defense-in-depth benefit is smallest exactly where
+this ADR's primary recommendation (Phase 1-2, document signing) applies
+it.
+
+**Decision.** The evidence here does not point one way cleanly enough for
+this ADR to decide it alone, and it is being recorded as an **open
+question for the decision owner (A. Smeyatsky)** rather than resolved by
+this amendment:
+
+- The marginal cost of hybrid over ML-DSA alone is small (§ above, under
+ 2% of document size, no change to the canonicalization or verdict
+ mechanism), which weakens the cost-based case against it.
+- The concrete, in-repo-relevant evidence for hybrid is real: the
+ specific crate this ADR's §4 names as the Rust reference implementation
+ has already needed one verification-correctness fix. A hybrid scheme
+ would not have depended on that fix landing before the first forgery
+ risk existed.
+- The regulatory case for hybrid (BSI, ANSSI) is real but unverified
+ against primary sources in this session, and is not uniform (NIST
+ leaves it optional); which regime governs a given VAID deployment is a
+ substrate/deployment fact this ADR does not have.
+- §1's own threat model finding, that leaf-credential HNDL exposure is
+ already near zero because of VAID's short lifetimes, is the strongest
+ argument that hybrid's main benefit does not apply where this ADR's
+ Phase 1-2 recommendation would first land it.
+
+This ADR does not change §5's recommendation on the strength of this
+subsection alone. The decision owner should resolve it before Phase 0
+closes, informed in particular by whichever of this subsection's two
+unverified regulatory claims (BSI, ANSSI) turns out to govern an actual
+target deployment, which this session cannot determine.
+
 ## 3. Algorithm agility, applied
 
 ADR-0010 already decided the mechanism (§1-§4 there). What follows is how
@@ -358,7 +504,13 @@ issuer keys only**, as a deployment-time choice outside this repository's
 code, not as a second `sig_version` this repository must implement on the
 same timeline. **Do not extend PQ to the RFC 9421 request-PoP path in this
 phase of work**; revisit it, as its own decision, once the document-signing
-path has shipped and real request-overhead numbers exist.
+path has shipped and real request-overhead numbers exist. **Whether
+ML-DSA-65 is adopted alone or as Ed25519+ML-DSA hybrid is left as an open
+question for the decision owner** (§2, "Hybrid Ed25519+ML-DSA"); this
+recommendation does not depend on that question being resolved a
+particular way, since a hybrid `sig_version` would reuse the same
+canonicalization, migration phases, and verifier mechanism described
+below with a roughly 2% document-size difference, not a different plan.
 
 ## Non-goals
 
@@ -423,3 +575,12 @@ path has shipped and real request-overhead numbers exist.
  figures describe substrate-level minting policy that this session did not
  verify against the substrate codebase, which is out of scope for this
  session. **Unverified against substrate code; accepted as given context.**
+7. **Hybrid Ed25519+ML-DSA versus ML-DSA alone, for VAID document signing**
+ (§2, "Hybrid Ed25519+ML-DSA"). The marginal size cost of hybrid is small
+ and a concrete verification-correctness defect has already been found and
+ fixed in the Rust reference library this ADR names, both of which favour
+ hybrid; §1's own finding that leaf-credential HNDL exposure is already
+ near zero, and the fact that BSI/ANSSI guidance mandating hybrid was not
+ independently verified against either body's primary publication in this
+ session, both weigh against treating hybrid as clearly required. **Left
+ to the decision owner (A. Smeyatsky); this ADR does not resolve it.**
