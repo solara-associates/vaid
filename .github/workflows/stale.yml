@@ -1,0 +1,60 @@
+# Repo hygiene: flag inactive issues and pull requests so the tracker stays
+# readable, without ever closing anything automatically. A human still decides
+# when something is actually done. All actions are pinned to full commit SHAs
+# (trailing tag comment for readability), matching this repo's CI convention.
+name: Stale issues and pull requests
+
+on:
+  schedule:
+    # Once a week. A cron-triggered workflow has no file diff to filter on,
+    # so there is no `paths:` equivalent here (unlike push/PR workflows in
+    # this repo, which do filter on paths).
+    - cron: "0 6 * * 1"
+  # Lets a maintainer trigger a run on demand from the Actions tab.
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  pull-requests: write
+
+# Only one run of this workflow needs to exist at a time; a new scheduled
+# run should not queue behind, or fight with, an in-flight one.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/stale@5bef64f19d7facfb25b37b414482c7164d639639 # v9.1.0
+        with:
+          days-before-stale: 60
+          # NEVER auto-close. -1 disables the close step entirely; this
+          # workflow only ever labels and comments, it never closes anything.
+          days-before-close: -1
+
+          stale-issue-label: "stale"
+          stale-pr-label: "stale"
+
+          exempt-issue-labels: "pinned,security,keep,enhancement"
+          exempt-pr-labels: "pinned,security,keep,enhancement"
+
+          stale-issue-message: >
+            This issue has had no activity for 60 days, so it has been
+            labelled `stale`. It will not be closed automatically. If it is
+            still relevant, a comment from anyone keeps it open and removes
+            the label; no other action is needed.
+
+          stale-pr-message: >
+            This pull request has had no activity for 60 days, so it has
+            been labelled `stale`. It will not be closed automatically. If
+            it is still being worked on, a comment or a new commit keeps it
+            open and removes the label.
+
+          # Any new comment or commit clears the stale label and resets the
+          # 60-day clock, rather than leaving it stuck once applied.
+          remove-stale-when-updated: true
+
+          operations-per-run: 100
