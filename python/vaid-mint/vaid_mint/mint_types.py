@@ -23,8 +23,13 @@ class VaidSeed:
     parent_vaid: str | None = None
     scope_boundary: list[dict] = field(default_factory=list)
     capability_set: list[str] = field(default_factory=list)
-    # Holder-supplied Ed25519 public key (BYO-key), as raw bytes. ``None`` = the
-    # generate-and-discard path (root only; no PoP applies).
+    # Holder-supplied Ed25519 public key (BYO-key). Despite the name, this is the
+    # 32 RAW bytes from ``Ed25519PublicKey.public_bytes_raw()`` — NOT a DER
+    # encoding. The mint reads it with ``Ed25519PublicKey.from_public_bytes``
+    # (the raw constructor); passing actual DER fails signature verification
+    # with no indication the encoding was the problem. The name cannot be
+    # changed — it is pinned by the frozen cross-language signing vectors.
+    # ``None`` = the generate-and-discard path (root only; no PoP applies).
     public_key_der: bytes | None = None
 
 
@@ -80,8 +85,10 @@ def build_mint_pop_payload(
 
     Both holder and mint build the payload through this one function so the signed
     bytes match exactly. ``public_key_der`` (the registered key being proven) is
-    supplied explicitly because PoP only applies on the BYO-key path. Byte fields
-    are lists of ints, mirroring Rust ``Vec<u8>`` serialization.
+    supplied explicitly because PoP only applies on the BYO-key path, and despite
+    the name is the 32 raw bytes from ``public_bytes_raw()``, not DER — see
+    :attr:`VaidSeed.public_key_der`. Byte fields are lists of ints, mirroring Rust
+    ``Vec<u8>`` serialization.
     """
     return {
         "publicKeyDer": list(public_key_der),
