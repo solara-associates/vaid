@@ -1027,6 +1027,11 @@ jobs:
           # the 60/hour per IP shared with every other job on the runner's
           # outbound address — see vaid#91.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Fixture test for the ecosystem-coverage check above (vaid#105): asserts a
+      # dropped registry actually fails, so this check's own failure mode has
+      # been observed to fire at least once.
+      - name: Verify ecosystem-coverage check fires on a dropped registry (fixture test)
+        run: node --test scripts/verify-capabilities.test.mjs
       # capabilities.json is SERVED on /capabilities and vendored by the site, so
       # every version it names is published copy. Twice a release has left a
       # sentence in it that the registries disprove, and both times a human caught
