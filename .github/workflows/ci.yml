@@ -133,6 +133,13 @@ jobs:
       # reachable without a google-adk release we do not control and vaid-adk's
       # declared range (google-adk>=2.0,<3) is not the thing capping it. Revisit
       # when google-adk publishes a release that allows opentelemetry-api>=1.45.1.
+      #
+      # vaid-langchain/requirements.lock: PYSEC-2026-4403/4404/4405/4406 (orjson,
+      # filed 2026-12-08/10) are ignored here. orjson is transitive (pulled in by
+      # langchain-core/langsmith, not a direct vaid-langchain dependency), and
+      # 3.13.0 -- the pin here -- is the newest release on PyPI as of 2026-12-15;
+      # none of the four has a fixed version published yet. Revisit when orjson
+      # ships a release past 3.13.0 that resolves them.
       - name: pip-audit (every committed requirements.lock)
         run: |
           set -e
@@ -140,6 +147,12 @@ jobs:
             echo "::group::pip-audit $lock"
             if [ "$lock" = "python/vaid-adk/requirements.lock" ]; then
               python -m pip_audit -r "$lock" --ignore-vuln CVE-2026-114603
+            elif [ "$lock" = "python/vaid-langchain/requirements.lock" ]; then
+              python -m pip_audit -r "$lock" \
+                --ignore-vuln PYSEC-2026-4403 \
+                --ignore-vuln PYSEC-2026-4404 \
+                --ignore-vuln PYSEC-2026-4405 \
+                --ignore-vuln PYSEC-2026-4406
             else
               python -m pip_audit -r "$lock"
             fi
