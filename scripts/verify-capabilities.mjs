@@ -22,6 +22,23 @@ const UA = { 'User-Agent': 'solara-vaid-capabilities-check' };
 const MANIFEST = new URL('../docs/capabilities.json', import.meta.url);
 const REPO_ROOT = new URL('../', import.meta.url);
 
+// Authenticated GitHub API calls get 1,000 req/hour per repo instead of the
+// 60/hour per IP an unauthenticated call shares with every other job on the
+// runner's outbound address. Running locally without a token is legitimate
+// and still works at the unauthenticated limit; say which mode ran so a
+// green local run is never mistaken for a green authenticated one.
+const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
+const GITHUB_API_HEADERS = {
+  ...UA,
+  Accept: 'application/vnd.github+json',
+  ...(GITHUB_TOKEN ? { Authorization: `Bearer ${GITHUB_TOKEN}` } : {}),
+};
+console.log(
+  GITHUB_TOKEN
+    ? 'GitHub API calls: authenticated (GITHUB_TOKEN set).'
+    : 'GitHub API calls: unauthenticated (no GITHUB_TOKEN) — 60 req/hour limit applies.',
+);
+
 const failures = [];
 const notes = [];
 const fail = (id, msg) => failures.push(`  ✗ [${id}] ${msg}`);
@@ -56,7 +73,7 @@ async function prState(repo, number) {
   let res;
   try {
     res = await fetch(`https://api.github.com/repos/${repo}/pulls/${number}`, {
-      headers: { ...UA, Accept: 'application/vnd.github+json' },
+      headers: GITHUB_API_HEADERS,
     });
   } catch (e) {
     throw new Error(`network error fetching PR ${repo}#${number}: ${e.message}`);
