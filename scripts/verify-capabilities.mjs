@@ -16,7 +16,7 @@
 // Run: node scripts/verify-capabilities.mjs   (also wired into CI)
 
 import { readFileSync, existsSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const UA = { 'User-Agent': 'solara-vaid-capabilities-check' };
 const MANIFEST = new URL('../docs/capabilities.json', import.meta.url);
@@ -69,6 +69,19 @@ async function registryPublished(reg, pkg, version) {
   throw new Error(`unexpected HTTP ${s} from ${reg} for ${pkg}@${version}`);
 }
 
+// Pure, network-free: the manifest's declared `ecosystems` scope for a shipped
+// capability versus the registries its own `packages` actually cover. Exported
+// so it can be fixture-tested directly (see verify-capabilities.test.mjs)
+// without a registry round-trip.
+export function ecosystemCoverageFailures(cap) {
+  if (!cap.ecosystems) return [];
+  const versioned = (cap.packages || []).filter((p) => p.version);
+  const covered = new Set(versioned.map((p) => p.registry));
+  return cap.ecosystems
+    .filter((eco) => !covered.has(eco))
+    .map((eco) => `declares ecosystems [${cap.ecosystems.join(', ')}] but has no package entry for ${eco} — the manifest under-reports`);
+}
+
 async function prState(repo, number) {
   let res;
   try {
@@ -83,6 +96,7 @@ async function prState(repo, number) {
   return { state: j.state, merged: Boolean(j.merged_at) };
 }
 
+async function main() {
 const manifest = JSON.parse(readFileSync(MANIFEST));
 
 for (const cap of manifest.capabilities) {
@@ -95,6 +109,12 @@ for (const cap of manifest.capabilities) {
           const ok = await registryPublished(p.registry, p.package, p.version);
           if (!ok) fail(id, `claims shipped, but ${p.package}@${p.version} is NOT published on ${p.registry}`);
         }
+        // The loop above is driven by `packages`, which is the manifest's own
+        // list — it can never catch an OMITTED registry, only a wrong version
+        // on one that is present. `ecosystems` is the capability's declared
+        // scope; an in-scope registry absent from `packages` is the manifest
+        // under-reporting what it claims to have shipped everywhere.
+        for (const msg of ecosystemCoverageFailures(cap)) fail(id, msg);
       } else if (cap.repo_ref) {
         if (cap.repo_ref.path) {
           if (!existsSync(fileURLToPath(new URL(cap.repo_ref.path, REPO_ROOT))))
@@ -135,3 +155,11 @@ if (failures.length) {
   process.exit(1);
 }
 console.log(`\n✓ capabilities.json verified against reality — ${manifest.capabilities.length} capabilities, all consistent.`);
+}
+
+// Only run the live check when executed directly (`node verify-capabilities.mjs`),
+// never on import — verify-capabilities.test.mjs imports ecosystemCoverageFailures
+// without wanting a registry round-trip or a process.exit.
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  await main();
+}
