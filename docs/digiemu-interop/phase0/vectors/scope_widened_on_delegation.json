@@ -1,0 +1,42 @@
+{
+  "_comment": "A delegation attempt whose requested scope_boundary is not contained by the parent's. mint_child (crates/vaid-mint/src/mint.rs:548-553) refuses this BEFORE any key work, via the real scope_attenuates_within check reproduced here — no child VAID is ever issued, so there is no credential for an evidence record to bind to.",
+  "attempted_child_scope_boundary": [
+    {
+      "kind": "prefix",
+      "value": "digiemu.other.task"
+    }
+  ],
+  "expected": {
+    "authority_assessment": "NOT_AUTHORISED",
+    "note": "No credential was ever minted. NOT_AUTHORISED rather than INSUFFICIENT_EVIDENCE because the mint's refusal is a deterministic, conclusive finding that the requested authority exceeded the parent's — not a case the evidence fails to settle. FAIL rather than ERROR for the same reason on the verification-outcome dimension: this is evidence fully processed, not an infrastructure failure. NOT_AUTHORISED is proposed by Solara, to be agreed with DigiEmu.",
+    "reason": "scope_widened",
+    "verification_outcome": "FAIL"
+  },
+  "mint_would_refuse": true,
+  "refusal_reason": "child scope_boundary exceeds the parent's — least-privilege attenuation denied (mint.rs:548-553)",
+  "root_vaid_document": {
+    "agent_class": "root-agent",
+    "capability_set": [
+      "execute"
+    ],
+    "expires_at": "2026-11-04T12:00:00Z",
+    "issued_at": "2026-11-03T12:00:00Z",
+    "kernel_key_thumbprint": "urn:ietf:params:oauth:jwk-thumbprint:sha-256:2mb4hJvXTCKXhtAtA1aPPjn7s7Yz9hiL60EXo5H3-cQ",
+    "kernel_signature_hex": "a6c71cc91d190ec355e7fd80c0e884fca5976740c131a67a70b7c33cc8ad8ef2be8a803dae5de6c483bce50a6383333cdaee0e5c655dbf1bdc3916d4816b5f00",
+    "lineage_hash": "c15d37602993780a2146342317b142afa47d834ed8677f60a7684b4c29318b54",
+    "parent_vaid": null,
+    "public_key_der_hex": "9e51712f9e98ef8168bfb81c5f01aa7014c6ee2409d0ef3c9c8e377bb950c603",
+    "scope_boundary": [
+      {
+        "kind": "prefix",
+        "value": "digiemu.synthetic.task"
+      }
+    ],
+    "sig_version": 4,
+    "tenant_id": "digiemu-phase0-synthetic",
+    "trust_domain": "vaid.example",
+    "vaid_id": "d7072df4-99f3-489f-8837-d96fea69ab46"
+  },
+  "scenario": "scope-widened-on-delegation",
+  "scope_attenuates_within_result": false
+}
