@@ -1009,6 +1009,11 @@ jobs:
       # node is preinstalled on ubuntu-latest; the checks use only built-ins + fetch.
       - name: Verify docs/capabilities.json matches reality (registries + blocker PR state)
         run: node scripts/verify-capabilities.mjs
+        env:
+          # Authenticated GitHub API calls get 1,000 req/hour per repo instead of
+          # the 60/hour per IP shared with every other job on the runner's
+          # outbound address — see vaid#91.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       # capabilities.json is SERVED on /capabilities and vendored by the site, so
       # every version it names is published copy. Twice a release has left a
       # sentence in it that the registries disprove, and both times a human caught
