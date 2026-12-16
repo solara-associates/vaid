@@ -300,6 +300,39 @@ jobs:
       - name: Run the quickstart (fails the job on any non-zero exit)
         run: python examples/quickstart/quickstart.py
 
+  netclaw-vaid-example:
+    name: NetClaw + VAID example (pytest + scenario script, NetClaw pinned to 8ea6977)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Set up Python
+        uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
+        with:
+          python-version: "3.12"
+      # This example is new, built against THIS tree's vaid-mint/vaid-pop, not the
+      # published package — unlike `quickstart` above, it is not yet the thing a
+      # README tells a reader to `pip install`.
+      - name: Install vaid-pop + vaid-mint (local tree) + pytest
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ./python/vaid-pop ./python/vaid-mint pytest
+      # NetClaw (github.com/automateyournetwork/netclaw, Apache-2.0) is not
+      # pip-installable at the subdirectory this example needs, so it is fetched
+      # by git at the pinned commit rather than via pip. The fetch is cached by
+      # netclaw_checkout.py's own idempotency check; this is a plain shallow-free
+      # clone of a public repository, no credentials involved.
+      - name: pytest (adapter accept/refuse, allowed, widen-refused, revoked, auditor)
+        run: python -m pytest tests/
+        working-directory: examples/netclaw-vaid
+      - name: Run the scenario script end to end
+        run: python run.py
+        working-directory: examples/netclaw-vaid
+      - name: Run the standalone offline auditor against the exported bundle
+        run: python auditor.py netclaw_vaid_audit_bundle.json
+        working-directory: examples/netclaw-vaid
+
   package-quickstarts:
     name: Package quickstarts run against their PUBLISHED dependencies
     runs-on: ubuntu-latest
