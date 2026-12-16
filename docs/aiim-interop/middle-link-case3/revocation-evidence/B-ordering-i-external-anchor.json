@@ -1,0 +1,27 @@
+{
+  "scenario": "B-ordering-i-external-anchor",
+  "revoked_link": {
+    "from": "orchestrator",
+    "to": "payment-agent"
+  },
+  "revocation_evidence": {
+    "revoked_vaid_id": "f36ed16d-e98e-44fe-809d-e016be137c67",
+    "revoked_link": {
+      "from": "orchestrator",
+      "to": "payment-agent"
+    },
+    "revoked_at": "2026-12-15T12:00:00Z",
+    "reason": "payment-agent key suspected compromised",
+    "trust_domain": "vaid.example",
+    "kernel_key_thumbprint": "urn:ietf:params:oauth:jwk-thumbprint:sha-256:awBUXrlFgXBVXCIPgEeXuwQuzdx-Z9c0KW7yeAqpFek",
+    "signature": "2QaWuhWrPPlogDGsfyGxo1vi6VNAMFQxm5sxAZwcpvG3Dj89ubtWO+pIxjLGKgPjae4c3bO+YgCNOilJpq0GBg=="
+  },
+  "external_anchor": {
+    "anchor_kind": "psp-receipt",
+    "observed_action_body_sha256": "c5e08496b9c59351a69f504365e8f5d67ff33cea949ab405e2aaf7bdc88b6cb0",
+    "observed_at": "2026-12-15T10:01:00Z",
+    "anchor_signer": "example-psp.test",
+    "anchor_public_key_b64": "C2RddxeK97ARLKJgdBJMlsqVEsu9/ygdpTy8eWmYJKU=",
+    "signature_b64": "o+2oa+v4JQyh3SxqfidCsxbSS2c64CSghUP3iDzVNrr2oS2wsX1tGVpuF2rg5hJvF4mR59LGDZqahdz/3DrlAQ=="
+  }
+}
