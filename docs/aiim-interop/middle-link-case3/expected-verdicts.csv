@@ -1,0 +1,11 @@
+scenario,evaluation_point,expected_verdict,reason
+A-base,before-revocation,valid,"PoP verifies, VAID authentic/unexpired, lineage not revoked"
+A-base,after-revocation,invalid,"descends from a revoked link in its lineage (R.4.4)"
+B-ordering-i-external-anchor,before-revocation,valid,"PoP verifies, VAID authentic/unexpired, lineage not revoked"
+B-ordering-i-external-anchor,after-revocation,valid,"independent anchor (PSP receipt) places the action before the revocation; self-asserted hop-3 timestamp is corroborated"
+B-ordering-ii-no-anchor,before-revocation,valid,"PoP verifies, VAID authentic/unexpired, lineage not revoked"
+B-ordering-ii-no-anchor,after-revocation,unresolved,"insufficient evidence / ordering unknown: no record independent of hop 3 places the action before the revocation; missing an external anchor placing the action before revoked_at"
+C-dispatch,before-revocation,valid,"PoP verifies, VAID authentic/unexpired, lineage not revoked"
+C-dispatch,after-revocation,invalid,"invalid at dispatch: signed before revocation but dispatched after it; dispatch-time check is authoritative"
+D-unknown-outcome,before-revocation,valid,"PoP verifies, VAID authentic/unexpired, lineage not revoked"
+D-unknown-outcome,after-revocation,unresolved,"insufficient evidence / outcome unknown: dispatched and admitted before revocation (standing valid at dispatch); missing a settlement/completion receipt; later revocation does not retroactively decide this"
