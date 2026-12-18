@@ -1,0 +1,19 @@
+[project]
+name = "wag-vaid-interop"
+version = "0.1.0"
+description = "Worked example: draft-carleton-workload-authz-grant (WAG) composed with a VAID delegation chain, for the WIMSE list."
+requires-python = ">=3.11"
+dependencies = [
+    "vaid-pop",
+    "vaid-mint",
+    "vaid-spiffe",
+    "cryptography",
+    "pyjwt",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
