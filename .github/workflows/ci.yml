@@ -353,7 +353,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install ./python/vaid-pop ./python/vaid-mint ./python/vaid-spiffe pytest
           python -m pip install -e ./examples/wag-vaid-interop
-      - name: pytest (hermetic: 8 passed, 1 skipped without Docker)
+      - name: "pytest (hermetic: 8 passed, 1 skipped without Docker)"
         run: python -m pytest tests/ -q
         working-directory: examples/wag-vaid-interop
       - name: Run the demo end to end (hermetic)
