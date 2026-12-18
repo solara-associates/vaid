@@ -333,6 +333,33 @@ jobs:
         run: python auditor.py netclaw_vaid_audit_bundle.json
         working-directory: examples/netclaw-vaid
 
+  wag-vaid-interop-example:
+    name: WAG + VAID interop example (hermetic pytest + demo, for WIMSE)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Set up Python
+        uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
+        with:
+          python-version: "3.12"
+      # Built against THIS tree's vaid-mint/vaid-pop/vaid-spiffe, not the
+      # published packages — same reasoning as the NetClaw + VAID example above.
+      # The real-SPIRE path (spire/run_real_spire.sh, Docker) is exercised
+      # locally, not in this job; test_real_spire.py skips without spire/out/.
+      - name: Install vaid-pop + vaid-mint + vaid-spiffe (local tree) + the example + pytest
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ./python/vaid-pop ./python/vaid-mint ./python/vaid-spiffe pytest
+          python -m pip install -e ./examples/wag-vaid-interop
+      - name: "pytest (hermetic: 8 passed, 1 skipped without Docker)"
+        run: python -m pytest tests/ -q
+        working-directory: examples/wag-vaid-interop
+      - name: Run the demo end to end (hermetic)
+        run: python demo.py
+        working-directory: examples/wag-vaid-interop
+
   package-quickstarts:
     name: Package quickstarts run against their PUBLISHED dependencies
     runs-on: ubuntu-latest
