@@ -16,12 +16,12 @@ badge that was itself on the shared revocation list, so it could never
 demonstrate a clean positive-control delegation once revocation was
 applied).
 
-An independently written verifier has run this pack and reproduced its
-expected results: [vaid-go](https://github.com/Shrike-Security/vaid-go),
-an independent Go implementation of a VAID verifier built by Shrike
-Security from the published specification alone. It is Apache-2.0,
-pre-release, and runs the frozen conformance vectors above plus Shrike's
-own vectors; it ships without this pack.
+The recommended Go verifier, [vaid-go](https://github.com/Shrike-Security/vaid-go),
+has run this pack and reproduced its expected results. It is an independent,
+clean-room implementation built by Shrike Security from the published
+specification alone — Apache-2.0, pre-release, maintained by Shrike Security
+(not this repository) — and runs the frozen conformance vectors above plus
+Shrike's own vectors; it ships without this pack.
 
 This directory is part of the `solara-associates/vaid` repository and is
 covered by the repository's [`LICENSE`](../../LICENSE) (Apache-2.0) and
