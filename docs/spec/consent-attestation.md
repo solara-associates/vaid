@@ -198,6 +198,9 @@ Freezing this re-freezes nothing else. The attestation is a separate signed obje
 `mint_v1.json`, `mint_pop_v1.json` and `chain_v1.json` are untouched, and
 `sig_version` is unchanged.
 
-`scripts/attestation_byte_agreement.sh` is retained as a fast local three-way check.
-It is no longer the evidence of agreement — the vector and its gates are — but it
-remains the quickest way to see a divergence while editing.
+The evidence of three-way agreement is the frozen vector and its gates (the
+`attestation-conformance-drift` job), not a local script. `scripts/attestation_byte_agreement.sh`
+has been removed: it called a Rust example target that no longer exists, its
+Python/TypeScript probe scripts had drifted from the current typed
+`scope_boundary` format independently of that, and nothing in CI ever ran it
+(see issue #126).
