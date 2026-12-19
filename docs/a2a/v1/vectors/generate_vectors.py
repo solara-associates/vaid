@@ -753,6 +753,47 @@ def main() -> None:
         "expected_error_code": "inauthentic",
     })
 
+    # ── 19. Non-empty /vaidChain, absent /vaid (fail: UNPARSEABLE) ──────────
+    #
+    # Raised by @aeoess, solara-associates/vaid#177 (Q3). Spec §4 names this
+    # shape malformed ("a /vaidChain key present and carrying at least one
+    # document, with no /vaid key"), distinct from vector 17's "no VAID at
+    # all" (leaf absent, chain ALSO absent/empty): a document cannot be an
+    # ancestor of a leaf that was never presented, so a non-empty chain with
+    # no leaf names a relationship that does not exist, rather than simply
+    # being a hop this extension has nothing to say about. Before this
+    # vector, the reference verifier returned NO_VAID the instant the leaf
+    # was absent, without ever inspecting /vaidChain's content — so this
+    # shape was silently treated as "no VAID" rather than refused. One real,
+    # authentically signed root document is enough to exercise this: the
+    # vector is about the ABSENCE of a leaf, not about any defect in the
+    # ancestor presented.
+    root19 = kernel_sign(
+        agent_id=vid(37), parent_vaid=None,
+        scope=["data.acme"], caps=["read", "write"],
+    )
+    write_vector("19-nonempty-chain-no-leaf-malformed", {
+        "description": (
+            "A real, authentically signed VAID document is presented under "
+            "/vaidChain, but /vaid (the leaf) is absent entirely — distinct "
+            "from vector 17, where BOTH /vaid and /vaidChain are absent/"
+            "empty. Per spec §4, a /vaidChain carrying at least one document "
+            "with no /vaid key is malformed input: a document cannot be an "
+            "ancestor of a leaf that was never presented. The result is "
+            "UNPARSEABLE, not NO_VAID and not a verdict about the presented "
+            "ancestor's own authenticity (which is genuinely valid here, to "
+            "isolate the shape defect from any other). Raised by @aeoess, "
+            "solara-associates/vaid#177 (Q3)."
+        ),
+        "trust_config": trust_config,
+        "verification_time": VERIFICATION_TIME,
+        "requested_action": "data.acme",
+        "inputs": {"leaf": None, "chain": [root19]},
+        "revoked_vaid_ids": [],
+        "expected_result": "fail",
+        "expected_error_code": "unparseable",
+    })
+
     print(f"\nkernel public key (vectors 01-05): base64url {b64url(KERNEL_PUBLIC_KEY)}")
     print(f"  derived thumbprint: {KERNEL_KEY_THUMBPRINT}")
     print(f"second key (vectors 06, 12):      base64url {b64url(UNTRUSTED_PUBLIC_KEY)}")
