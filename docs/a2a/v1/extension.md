@@ -61,7 +61,7 @@ Declared as an `AgentExtension` entry in `capabilities.extensions[]`:
   "description": "VAID per-hop delegation proof: attenuated, Ed25519-signed, revocable.",
   "required": false,
   "params": {
-    "acceptedVersions": ["v3"],
+    "acceptedVersions": ["v4"],
     "issuerKeyDiscovery": "static",
     "trustedIssuers": [
       {
@@ -78,7 +78,7 @@ Declared as an `AgentExtension` entry in `capabilities.extensions[]`:
 
 | field | meaning |
 |---|---|
-| `acceptedVersions` | VAID signature-scheme versions this agent verifies. Currently always `["v3"]` (`VAID_SIG_VERSION_V3`); listed as an array so a future `v4` can be added without a new extension URI. |
+| `acceptedVersions` | VAID signature-scheme versions this agent verifies. Currently always `["v4"]` (`VAID_SIG_VERSION_V4`); there is no dual-version acceptance (ADR-0010 §1a — two accepted values must require the same members, and v3's string boundary and v4's typed boundary do not), so this is a single-element array today. It is still an array, and the field still named `acceptedVersions`, so a future version can be added without a new extension URI. |
 | `issuerKeyDiscovery` | How this agent resolves a kernel public key for an incoming document's `kernel_key_thumbprint`. `"static"` means the keys are listed inline in `trustedIssuers`. Other discovery methods (a JWKS-style endpoint, a registry) are out of scope for this draft and MUST NOT be assumed from the field's absence. |
 | `trustedIssuers` | Present when `issuerKeyDiscovery` is `"static"`. Each entry is a trust domain and the **raw kernel public key** this agent accepts for it — never a bare thumbprint. A thumbprint alone cannot verify a signature; it is a selector, not key material, and listing only a thumbprint here would verify nothing. The verifier derives each entry's thumbprint from `kernelPublicKey` itself (`kernel_key_thumbprint`, ADR-0004) and uses that to select which key to check an incoming document's signature against — mirroring `vaid_mint.chain.KernelKeyMap`, which is built the same way, from keys, never from a caller-supplied thumbprint. A document whose claimed thumbprint matches no derived entry here is not trusted, full stop; this is the extension-level expression of the `docs/trust-anchor.md` rule that resolving a key from a source the presenter controls verifies nothing. |
 | `requireVaid` | If `true`, this agent refuses any request activating this extension that carries no resolvable VAID on the leaf hop. If `false` (default), a request with no VAID is handled as if the extension were not activated for that hop — the extension degrades to absent, never to a weaker check. |
@@ -178,7 +178,7 @@ extensions use generally:
       "capability_set": [ ... ],
       "trust_domain": "...",
       "kernel_key_thumbprint": "...",
-      "sig_version": 3,
+      "sig_version": 4,
       "parent_vaid": null
     }
   }
@@ -203,9 +203,32 @@ array position):
 ```
 
 An agent that activates the extension but finds no `/vaid` key present treats the
-hop as not carrying a VAID (§2's `requireVaid` governs whether that is fatal). A
-`/vaidChain` key present with no `/vaid` key is malformed input under §6's
-authenticity check.
+hop as not carrying a VAID (§2's `requireVaid` governs whether that is fatal) —
+**unless `/vaidChain` is present and carries at least one document, which is
+checked first and is fatal regardless of `requireVaid`** (next paragraph). A
+`/vaid`-absent hop whose `/vaidChain` is itself absent, or present as an empty
+array, is unaffected by that check and falls through to the ordinary
+`requireVaid` treatment.
+
+**A `/vaidChain` key present and carrying at least one document, with no
+`/vaid` key, MUST be refused as malformed input (`UNPARSEABLE`), checked
+before `require_vaid` and never folded into `NO_VAID`.** A document cannot be
+an ancestor of a leaf that was not presented, so a non-empty chain with no
+leaf names a relationship that does not exist, and that is a defect in the
+input's shape, not a property of any one ancestor in it, and not simply "a hop
+with no VAID" — `NO_VAID`'s pass-through (or denial, with `requireVaid`) is
+reserved for a hop that genuinely carries none. Vector `19` exercises this
+directly: a real, authentically signed document under `/vaidChain`, no `/vaid`
+at all, `expected_error_code: "unparseable"`.
+
+An *absent* `/vaidChain` key and a `/vaidChain` key present as an empty array
+are **not** distinguished by this rule, and a conforming implementation MUST
+NOT distinguish them: an empty array asserts zero ancestors, which is
+consistent with there being no leaf either, so there is nothing for a missing
+leaf to be inconsistent with. Vector `17`'s `inputs.chain: []` represents both
+"key absent" and "key present, empty" identically for exactly this reason — the
+vector format has no third representation for "key absent" because nothing
+downstream of this check ever observes a difference between the two.
 
 ### 4.1 Mapping onto a #2028 `actorChain` hop
 
@@ -256,13 +279,12 @@ not arise until parsing has already succeeded.
 2. **Expiry / TTL.** The leaf VAID has not passed its own `expires_at` at the
    verification instant (`vaid_mint.document.is_expired`).
 
-   **2a. Every presented `scope_boundary` is one this verifier can read.** Since
-   `sig_version` 4 a boundary entry is a typed `{kind, value}` object
-   (ADR-0009, `docs/spec/scope.md` S.7-S.10). A verifier that meets an entry
-   whose `kind` it does not recognise MUST refuse the request, and MUST NOT
-   report a verdict computed from the entries it could read. The code is
-   `UNKNOWN_SCOPE_KIND`, applied to the leaf and to every document in
-   `/vaidChain` (`vaid_mint.document.boundary_is_evaluable`).
+   **2a. Every `scope_boundary` entry on the leaf is one this verifier can
+   read.** Since `sig_version` 4 a boundary entry is a typed `{kind, value}`
+   object (ADR-0009, `docs/spec/scope.md` S.7-S.10). A verifier that meets an
+   entry whose `kind` it does not recognise MUST refuse the request, and MUST
+   NOT report a verdict computed from the entries it could read. The code is
+   `UNKNOWN_SCOPE_KIND` (`vaid_mint.document.boundary_is_evaluable`).
 
    This is a refusal over an *authentic* document, not a parse failure: the
    entry is well formed and only its `kind` is unknown, so reporting it as
@@ -272,15 +294,23 @@ not arise until parsing has already succeeded.
    unrecognised kind can only ever NARROW the authority granted; evaluating
    around it would grant authority the signer withheld.
 
-   **It is placed here, and over the ancestors, for a reason step 4 cannot
-   cover.** Per-hop attenuation already refuses an unreadable boundary on
-   either side, but it only runs where there IS a parent. A root leaf carrying
-   an unrecognised kind would otherwise reach step 5 unchecked and, where no
-   requested action is supplied, be allowed. And where attenuation does refuse
-   it, it reports `NOT_ATTENUATED`, which names the wrong fault: the boundary
-   was never read, so nothing was established about whether it attenuates.
-   The position mirrors `vaid_mint.verify.verify_vaid_standing` exactly (after
-   authenticity, after expiry, before revocation).
+   **Scoped to the leaf alone, for the same reason step 1 is.** This step MUST
+   reach its own verdict about the leaf's boundary without being pre-empted by
+   a defect discovered in a chain document under step 3 — the same
+   non-interference rule step 1 states for the leaf's signature. The identical
+   check over `/vaidChain` documents is step 3a below, run only once each
+   ancestor's own authenticity is settled, never before: see 3a for why the
+   position differs from the leaf's.
+
+   Positioned here because step 4 cannot cover it: per-hop attenuation already
+   refuses an unreadable boundary on either side, but it only runs where there
+   IS a parent. A root leaf carrying an unrecognised kind would otherwise reach
+   step 5 unchecked and, where no requested action is supplied, be allowed. And
+   where attenuation does refuse it, it reports `NOT_ATTENUATED`, which names
+   the wrong fault: the boundary was never read, so nothing was established
+   about whether it attenuates. The position mirrors
+   `vaid_mint.verify.verify_vaid_standing` exactly (after authenticity, after
+   expiry, before revocation).
 3. **Chain integrity back to a trusted root.** For each document presented in
    `/vaidChain`, its own binding is checked first, the same rule as step 1:
    its claimed `trust_domain` MUST equal the trust domain its own
@@ -314,6 +344,28 @@ not arise until parsing has already succeeded.
    presented with the same bad-leaf-signature-plus-misbound-chain-document
    input MUST both return `INAUTHENTIC`, not one `INAUTHENTIC` and the other
    `ISSUER_MISMATCH`.
+
+   **3a. Every `scope_boundary` entry on every document in `/vaidChain` is one
+   this verifier can read.** The same check as 2a, over each chain document,
+   but run only once that document's own binding and signature have been
+   settled by the rest of step 3 — never before. The same non-interference
+   rule step 1 states for the leaf applies here, one level down: an ancestor
+   that fails both its own authenticity check and this one reports whatever
+   step 3 already decided about its authenticity, and this step is never
+   reached for it. Two implementations presented with the same
+   bad-ancestor-signature-plus-unknown-scope-kind input MUST both return
+   `INAUTHENTIC` for that ancestor, not one `INAUTHENTIC` and the other
+   `UNKNOWN_SCOPE_KIND` — the ordering trap vector `18` demonstrates for a
+   leaf's signature against chain completeness applies identically here, one
+   step over, to an ancestor's signature against its own boundary.
+
+   The code is `UNKNOWN_SCOPE_KIND` (`vaid_mint.document.boundary_is_evaluable`),
+   and it is not folded into step 4's attenuation check for the same reason
+   2a gives: the fault here is "this boundary was never read," which is
+   distinct from "this boundary was read and found too wide," and step 4 only
+   runs where there IS a parent to attenuate against. An unrecognised kind on
+   a **root** ancestor's boundary has no parent for step 4 to compare it to,
+   and must still be caught here.
 4. **Scope at each hop is a subset of its parent's.** Every hop in the assembled
    chain holds `scope_boundary` and `capability_set` contained in its parent's,
    and `expires_at` no later than its parent's. Equivalent to the per-hop
@@ -366,12 +418,15 @@ A2A defines JSON-RPC-shaped errors on the `Message/send` and related methods.
 This extension does not introduce a new wire-level error class; it maps a
 verification failure onto the existing A2A error space as follows:
 
-- A malformed or absent VAID where `requireVaid` is `true` (§2), or a VAID that
-  fails §5 step 1 (authenticity) or step 3 (chain integrity/`UNVERIFIABLE`): the
-  agent returns an A2A **`InvalidRequestError`** (or the transport's equivalent
-  "the request could not be validated" error), since the fault is in what the
-  caller presented, not in a transient condition.
-- A VAID that fails §5 step 2a (`UNKNOWN_SCOPE_KIND`): the agent returns an A2A
+- An absent VAID where `requireVaid` is `true` (§2; code `NO_VAID`), a malformed
+  VAID (code `UNPARSEABLE`, including the `/vaidChain`-with-no-`/vaid` case in
+  §4), or a VAID that fails §5 step 1 (authenticity; `INAUTHENTIC` or
+  `ISSUER_MISMATCH`) or step 3 (chain integrity; `ISSUER_MISMATCH`,
+  `INAUTHENTIC`, `UNVERIFIABLE` or `EXPIRED`): the agent returns an A2A
+  **`InvalidRequestError`** (or the transport's equivalent "the request could
+  not be validated" error), since the fault is in what the caller presented,
+  not in a transient condition.
+- A VAID that fails §5 step 2a or 3a (`UNKNOWN_SCOPE_KIND`): the agent returns an A2A
   **authorization-class error**, naming an unrecognised `scope_boundary` kind as
   the cause. It is deliberately NOT an `InvalidRequestError`: the document is
   authentic and well formed, and the fault is that this verifier is too old to

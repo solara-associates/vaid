@@ -14,6 +14,7 @@
     "python/vaid-adk": { "dir": "python/vaid-adk" },
     "python/vaid-jwt-bridge": { "dir": "python/vaid-jwt-bridge" },
     "python/vaid-spiffe": { "dir": "python/vaid-spiffe" },
+    "python/vaid-entra": { "dir": "python/vaid-entra" },
 
     "npm/vaid-pop": {
       "dir": "typescript/vaid-pop",

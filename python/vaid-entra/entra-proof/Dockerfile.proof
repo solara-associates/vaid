@@ -1,0 +1,24 @@
+# Combines this tree's vaid-pop/vaid-mint/vaid-jwt-bridge/vaid-entra with
+# live_entra_proof.py in one container. Unlike spire-proof's Dockerfile.proof
+# (which also bundles a real spire-agent binary because the inbound SPIRE
+# leg needs a local daemon to talk to), nothing here needs a local daemon:
+# Entra's real endpoints (login.microsoftonline.com) are reached directly
+# over the network, and the outbound leg's bridge issuer is a separate,
+# already-running deployment this container only calls out to (see
+# README.md "What outbound needs").
+FROM python:3.12-slim
+
+RUN pip install --no-cache-dir "PyJWT[crypto]>=2.8,<3"
+
+COPY python/vaid-pop /opt/vaid/python/vaid-pop
+COPY python/vaid-mint /opt/vaid/python/vaid-mint
+COPY python/vaid-jwt-bridge /opt/vaid/python/vaid-jwt-bridge
+COPY python/vaid-entra /opt/vaid/python/vaid-entra
+
+RUN pip install --no-cache-dir \
+      -e /opt/vaid/python/vaid-pop \
+      -e /opt/vaid/python/vaid-mint \
+      -e /opt/vaid/python/vaid-jwt-bridge \
+      -e /opt/vaid/python/vaid-entra
+
+ENTRYPOINT ["python", "/opt/vaid/python/vaid-entra/entra-proof/live_entra_proof.py"]

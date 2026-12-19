@@ -1,0 +1,19 @@
+{
+  "scenario": "C-dispatch",
+  "revoked_link": {
+    "from": "orchestrator",
+    "to": "payment-agent"
+  },
+  "revocation_evidence": {
+    "revoked_vaid_id": "213f458b-ef3d-4f0b-bff0-e489468e149b",
+    "revoked_link": {
+      "from": "orchestrator",
+      "to": "payment-agent"
+    },
+    "revoked_at": "2026-12-15T12:00:00Z",
+    "reason": "payment-agent key suspected compromised",
+    "trust_domain": "vaid.example",
+    "kernel_key_thumbprint": "urn:ietf:params:oauth:jwk-thumbprint:sha-256:awBUXrlFgXBVXCIPgEeXuwQuzdx-Z9c0KW7yeAqpFek",
+    "signature": "Q4lNjMWoP0W+c8pc3pHgROjVkXLiuvJFsRZW6UffgPUk/jY0HeN3PHprqKxxLiU2fSD1mziz/Bs8kFoJGee3CQ=="
+  }
+}

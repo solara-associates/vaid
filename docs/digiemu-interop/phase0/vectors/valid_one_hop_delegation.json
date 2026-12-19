@@ -1,0 +1,76 @@
+{
+  "_comment": "A root agent VAID delegates one level (depth 1, the default max) to a sub-agent whose scope and capability_set are checked-narrower via the real scope_attenuates_within predicate (crates/vaid-mint/src/mint.rs:103). The sub-agent presents a validly signed request.",
+  "child_holder_public_key_hex": "a81db5db090b812e50c2b4773ea7f3c536f03df78304d992f30124bb21dd53c4",
+  "child_vaid_document": {
+    "agent_class": "sub-agent",
+    "capability_set": [
+      "execute"
+    ],
+    "expires_at": "2026-11-04T12:00:00Z",
+    "issued_at": "2026-11-03T12:05:00Z",
+    "kernel_key_thumbprint": "urn:ietf:params:oauth:jwk-thumbprint:sha-256:2mb4hJvXTCKXhtAtA1aPPjn7s7Yz9hiL60EXo5H3-cQ",
+    "kernel_signature_hex": "9246ed57931be0bcc1eb605d8e641e7e4631b2d3f365cd4166230172a4ce37b46d1fbb8c23c0b853a4e4533bed6c809fcb49e7f3648ae62f50d8b5c16c487600",
+    "lineage_hash": "54612ab8faac49657d4fac31b95522cbaafc5ed28f30138520f196f54622c1a1",
+    "parent_vaid": "9c7df5d8-1751-439c-82c0-a7920f7e1734",
+    "public_key_der_hex": "a81db5db090b812e50c2b4773ea7f3c536f03df78304d992f30124bb21dd53c4",
+    "scope_boundary": [
+      {
+        "kind": "prefix",
+        "value": "digiemu.synthetic.task.subtask"
+      }
+    ],
+    "sig_version": 4,
+    "tenant_id": "digiemu-phase0-synthetic",
+    "trust_domain": "vaid.example",
+    "vaid_id": "2a186e1e-f601-4c67-862a-dc1f11d073be"
+  },
+  "expected": {
+    "authority_assessment": "VALID",
+    "reason": null,
+    "verification_outcome": "PASS"
+  },
+  "kernel_public_key_hex": "5da38ce47929c921f823cfb1a640ddaa93de46b4c95fb93ee3de956fab678481",
+  "lineage_assembled": [
+    "9c7df5d8-1751-439c-82c0-a7920f7e1734",
+    "2a186e1e-f601-4c67-862a-dc1f11d073be"
+  ],
+  "pop_signature_verifies": true,
+  "request": {
+    "payload": {
+      "bodySha256": "8409be981b419dc9d6e8398794d98ac2c5df4e9f2fb8548e5a239e91c5484d99",
+      "clientNonce": "02020202020202020202020202020202",
+      "method": "POST",
+      "path": "/v1/synthetic/subtask",
+      "tenantId": "digiemu-phase0-synthetic",
+      "timestamp": "2026-11-03T12:10:00Z",
+      "vaidId": "2a186e1e-f601-4c67-862a-dc1f11d073be"
+    },
+    "signature_hex": "65aedd3b916c680f24553e68ce6b353943cc9c8be8cb941ed71470c19460c16000d2899c381aee6c73e50f2492a9c24dbea5d848d202813937dc62669b1fa20c"
+  },
+  "revocation_status": "NotRevoked",
+  "root_vaid_document": {
+    "agent_class": "root-agent",
+    "capability_set": [
+      "execute"
+    ],
+    "expires_at": "2026-11-04T12:00:00Z",
+    "issued_at": "2026-11-03T12:00:00Z",
+    "kernel_key_thumbprint": "urn:ietf:params:oauth:jwk-thumbprint:sha-256:2mb4hJvXTCKXhtAtA1aPPjn7s7Yz9hiL60EXo5H3-cQ",
+    "kernel_signature_hex": "a7c5d4d509adca47ef0b7f70bc4c921fa3f09ce871c6f24c516e1059bd2f25ce393378270f13ec4c1e45f92575a33d015b0cedfa3c2df73333b68f4e30694400",
+    "lineage_hash": "727a330057725c654efa3b7a83b33b885ecaaee86bec0125d8e012d3be6a7116",
+    "parent_vaid": null,
+    "public_key_der_hex": "f65be66e71127d13ca4f9e22d98670e3ba6647a758238ee4f5611ea5cd15cf4d",
+    "scope_boundary": [
+      {
+        "kind": "prefix",
+        "value": "digiemu.synthetic.task"
+      }
+    ],
+    "sig_version": 4,
+    "tenant_id": "digiemu-phase0-synthetic",
+    "trust_domain": "vaid.example",
+    "vaid_id": "9c7df5d8-1751-439c-82c0-a7920f7e1734"
+  },
+  "scenario": "valid-one-hop-delegation",
+  "vaid_verdict": "Valid"
+}

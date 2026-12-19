@@ -129,12 +129,35 @@ cases were reproduced byte for byte that way, which is what makes the pre-sign
 versus post-sign split in that table a reading rather than a guess.
 
 One thing the bump does NOT buy, stated because it is the obvious thing to claim:
-it does not improve the reason either side reports across the break. A v3
-credential presented to a v4 verifier is `unparseable`, because the bare-string
-boundary fails the shape gate before `sig_version` is read, and a v4 credential
-presented to a v3 verifier is `unparseable` there for the mirror-image reason. The
-bump's value is that dual acceptance is formally forbidden rather than merely
-unwise.
+it does not improve the reason either side reports across the break. In **this**
+repo's reference implementation, a v3 credential presented to a v4 verifier is
+`unparseable`, because `scope_boundary`'s shape is checked, as one of the
+required members, in the same structural gate that rejects any other
+malformed document (`vaid_mint.verify._REQUIRED_MEMBERS`) — a gate that runs
+before `sig_version` is ever read, so the bare-string boundary is rejected on
+shape alone, independent of which `sig_version` the document claims.
+
+That is a fact about where this ADR's reference implementation happens to
+place its shape gate, not a requirement this ADR places on every
+implementation's error vocabulary. An implementation whose structural gate
+does not type-check `scope_boundary` entries, and instead defers the version
+mismatch to an explicit `sig_version` check, encounters the same document and
+reports `unsupported_sig_version` instead — the same standing verdict this
+repo's own `verdict_v1.json` already uses for a well-formed, correctly-signed
+document bearing a `sig_version` the verifier does not accept (its "a
+downgrade" case). Both codes are accurate: the document is simultaneously of
+an unrecognised shape for the claimed version and of an unaccepted version,
+and which one a given implementation reports first is a property of that
+implementation's check ordering, not a cross-implementation conformance
+requirement. A v4 credential presented to a v3 verifier is symmetric: a v3
+implementation that shape-checks `scope_boundary` entries as bare strings
+before reading `sig_version` reports `unparseable`; one that defers to an
+explicit `sig_version` check reports `unsupported_sig_version`. Either is
+acceptable; this ADR does not mandate one over the other, and nothing in
+`docs/spec/` conformance vectors asserts a single required code for this
+specific cross-version case. The bump's value is that dual acceptance is
+formally forbidden rather than merely unwise — not that the two sides of the
+break are required to name the same reason.
 
 ## Alternatives rejected
 

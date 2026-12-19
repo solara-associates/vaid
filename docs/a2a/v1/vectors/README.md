@@ -44,6 +44,7 @@ use, not a new taxonomy:
 | `inauthentic` | the leaf's own kernel signature does not verify over its own bytes (vectors `15`, `18`) |
 | `unverifiable` | an ancestor named by a signed `parent_vaid` is not present in the presented chain — fails closed, never falls back to checking the leaf alone (vector `16`) |
 | `no_vaid` | no VAID is present under the extension's metadata key at all; with `requireVaid` false this is a **pass**, not a denial (vector `17`) |
+| `unparseable` | the input's SHAPE is wrong, independent of any document's authenticity: `/vaid` present but not a document object, `/vaidChain` present but not a list of document objects, or `/vaidChain` present and non-empty with `/vaid` absent (spec §4; vector `19`) |
 
 ## The test key
 
@@ -179,6 +180,34 @@ chain-completeness-first check built from the same `assemble_lineage`
 primitive the reference verifier itself uses for its revocation step, and
 confirms that check alone would wrongly say `UNVERIFIABLE`, while the real,
 correctly-ordered reference verifier reaches `INAUTHENTIC`.
+
+## Vector 19: a non-empty chain with no leaf is malformed, not "no VAID"
+
+Raised by @aeoess, [solara-associates/vaid#177](https://github.com/solara-associates/vaid/issues/177)
+(Q3). Distinct from vector `17`: there, BOTH `/vaid` and `/vaidChain` are
+absent (or empty), and the result is a **pass** (`no_vaid`) — the extension
+simply has nothing to say about a hop carrying no VAID at all. Vector `19`
+presents a real, authentically signed VAID document under `/vaidChain` while
+`/vaid` is absent: a document cannot be an ancestor of a leaf that was never
+presented, so this is a defect in the shape of the INPUT, never a verdict
+about the presented ancestor's own authenticity (which this vector
+deliberately leaves genuine, to isolate the shape defect from any other).
+Expected: `UNPARSEABLE`, checked before `requireVaid` is ever consulted —
+this is malformed input, not "no VAID", so it refuses the request regardless
+of whether `requireVaid` is set.
+
+Before this vector existed, the reference verifier returned `NO_VAID` the
+instant it saw an absent leaf, without ever inspecting what `/vaidChain`
+carried — silently treating this shape as "no VAID" rather than refusing it.
+`test_vectors.py::test_vector[19-nonempty-chain-no-leaf-malformed]` fails
+against that prior behaviour (`allowed=True, no_vaid`) and passes against the
+fix in `vaid_a2a/verifier.py`.
+
+This is an A2A-extension-level concern, not a `vaid_mint` document shape: the
+reference verifier is Python-only today (no Rust or TypeScript `vaid-a2a`
+exists), so there is no second language implementation to check this vector
+against yet. A future port in either language is conforming only if it passes
+this vector too.
 
 ## Implementations, and reproductions, that agree
 
