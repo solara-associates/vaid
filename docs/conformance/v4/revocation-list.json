@@ -1,0 +1,7 @@
+{
+  "trust_domain": "vaid.example",
+  "revoked_vaid_ids": [
+    "0a5efe0b-531a-55ad-b529-266a74ee7444",
+    "80655723-6af5-5ff5-8b47-65e84d487ebe"
+  ]
+}

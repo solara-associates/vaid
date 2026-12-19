@@ -296,6 +296,16 @@ The part worth understanding, because it is what the standard is *for*: a party 
 holds nothing but a published public key can check a VAID, with no cooperation from
 whoever issued it.
 
+**Go.** The recommended Go verifier is
+[vaid-go](https://github.com/Shrike-Security/vaid-go) — an independent, clean-room
+implementation built by Shrike Security from the published specification alone,
+not from this repository's code. It is Apache-2.0, pre-release, and runs the
+standard's frozen conformance vectors (`docs/conformance/`) verbatim-copied from
+this repository, plus Shrike's own vectors; it ships without this repository's
+interop pack. Shrike Security maintains it; this repository does not. See
+[`docs/conformance/README.md`](docs/conformance/README.md) for how an independent
+verifier is expected to exercise the shared vectors.
+
 **Authenticity** — `verify_vaid_authenticity` answers *was this genuinely issued
 under this key, and is it internally consistent*: the signature-scheme version, the
 Ed25519 signature over the canonical document, and the consistency of
