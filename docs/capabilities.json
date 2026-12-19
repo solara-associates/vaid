@@ -6,6 +6,11 @@
       "id": "request-pop-verification",
       "title": "Request proof-of-possession verification",
       "status": "shipped",
+      "ecosystems": [
+        "crates.io",
+        "pypi",
+        "npm"
+      ],
       "landed_in": "vaid-pop 0.1.0",
       "packages": [
         {
@@ -34,6 +39,11 @@
       "id": "reference-mint",
       "title": "Reference mint (issuance, delegation, attenuation)",
       "status": "shipped",
+      "ecosystems": [
+        "crates.io",
+        "pypi",
+        "npm"
+      ],
       "landed_in": "vaid-mint 0.1.2",
       "packages": [
         {
@@ -62,6 +72,11 @@
       "id": "cross-language-conformance",
       "title": "Cross-language conformance",
       "status": "shipped",
+      "ecosystems": [
+        "crates.io",
+        "pypi",
+        "npm"
+      ],
       "landed_in": "vaid-pop 0.1.0",
       "packages": [
         {
@@ -90,6 +105,9 @@
       "id": "langchain-adapter",
       "title": "LangChain request-signing adapter",
       "status": "shipped",
+      "ecosystems": [
+        "pypi"
+      ],
       "landed_in": "vaid-langchain 0.1.0",
       "packages": [
         {
@@ -106,6 +124,11 @@
       "id": "vaid-document-verification",
       "title": "Public-key VAID document verification",
       "status": "shipped",
+      "ecosystems": [
+        "crates.io",
+        "pypi",
+        "npm"
+      ],
       "landed_in": "vaid-mint 0.2.0",
       "packages": [
         {
@@ -134,6 +157,11 @@
       "id": "revocation-lineage-aware",
       "title": "Three-state, lineage-aware revocation seam",
       "status": "shipped",
+      "ecosystems": [
+        "crates.io",
+        "pypi",
+        "npm"
+      ],
       "landed_in": "vaid-mint 0.2.0",
       "packages": [
         {
@@ -162,6 +190,11 @@
       "id": "revocation-fail-closed-default",
       "title": "Fail-closed revocation by default",
       "status": "shipped",
+      "ecosystems": [
+        "crates.io",
+        "pypi",
+        "npm"
+      ],
       "landed_in": "vaid-mint 0.9.0",
       "packages": [
         {
@@ -190,6 +223,9 @@
       "id": "typescript-implementation",
       "title": "TypeScript implementation (third conforming language)",
       "status": "shipped",
+      "ecosystems": [
+        "npm"
+      ],
       "landed_in": "vaid-pop / vaid-mint / vaid-client 0.3.0 (npm)",
       "packages": [
         {
@@ -218,6 +254,11 @@
       "id": "attenuation-verification",
       "title": "Third-party attenuation (authority) verification",
       "status": "shipped",
+      "ecosystems": [
+        "crates.io",
+        "pypi",
+        "npm"
+      ],
       "landed_in": "vaid-mint 0.4.0",
       "packages": [
         {
@@ -246,6 +287,11 @@
       "id": "lineage-chain-verification",
       "title": "Third-party end-to-end lineage verification",
       "status": "shipped",
+      "ecosystems": [
+        "crates.io",
+        "pypi",
+        "npm"
+      ],
       "landed_in": "vaid-mint 0.4.0",
       "packages": [
         {

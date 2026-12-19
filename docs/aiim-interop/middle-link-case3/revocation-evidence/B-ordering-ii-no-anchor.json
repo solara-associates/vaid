@@ -1,0 +1,20 @@
+{
+  "scenario": "B-ordering-ii-no-anchor",
+  "revoked_link": {
+    "from": "orchestrator",
+    "to": "payment-agent"
+  },
+  "revocation_evidence": {
+    "revoked_vaid_id": "cdc86bcb-0aaf-47e3-95a5-ee7067123584",
+    "revoked_link": {
+      "from": "orchestrator",
+      "to": "payment-agent"
+    },
+    "revoked_at": "2026-12-15T12:00:00Z",
+    "reason": "payment-agent key suspected compromised",
+    "trust_domain": "vaid.example",
+    "kernel_key_thumbprint": "urn:ietf:params:oauth:jwk-thumbprint:sha-256:awBUXrlFgXBVXCIPgEeXuwQuzdx-Z9c0KW7yeAqpFek",
+    "signature": "NA/DwYzPW8Jz1NiKoOrSTKqVHUIHb5tWu63ow0DANc/ZCgqONmWp3ydzrDc0Fc77BXym0lgzS1tJvkaXV2Y5BA=="
+  },
+  "external_anchor": null
+}

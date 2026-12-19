@@ -1,0 +1,7 @@
+{
+  "trust_domain": "vaid.example",
+  "kernel_public_key_b64": "Xln1D+jQFWleqN3SX8FyavNZW88854eIZY2ajn+3FSo=",
+  "kernel_key_thumbprint": "urn:ietf:params:oauth:jwk-thumbprint:sha-256:awBUXrlFgXBVXCIPgEeXuwQuzdx-Z9c0KW7yeAqpFek",
+  "vaid_mint_version": "0.12.0",
+  "sig_version_minted": 4
+}

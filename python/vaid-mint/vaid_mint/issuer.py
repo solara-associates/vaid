@@ -392,7 +392,9 @@ class ReferenceIssuer:
         not_after: str | None = None,
     ) -> dict:
         """Issue under a caller-supplied public key (BYO-key path; PoP already
-        verified by the mint).
+        verified by the mint). ``public_key_der`` is the 32 raw bytes from
+        ``public_bytes_raw()``, not DER, despite the name — see
+        :attr:`~vaid_mint.mint_types.VaidSeed.public_key_der`.
 
         ``not_after`` is an upper bound on the issued ``expires_at``: the mint passes
         the delegating parent's expiry, and the issued document ends at the earlier

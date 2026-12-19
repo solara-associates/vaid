@@ -366,7 +366,26 @@ def verify_a2a_message(
         metadata = {}
 
     leaf = metadata.get(METADATA_VAID_KEY)
+    chain_raw = metadata.get(METADATA_CHAIN_KEY)
+
     if leaf is None:
+        # A /vaidChain carrying anything other than "absent" or an empty list
+        # names ancestors of a leaf that was never presented -- a defect in
+        # the SHAPE of the input, not a property any one ancestor carries on
+        # its own (spec §4). This is checked, and refused as malformed,
+        # before requireVaid is consulted: a malformed message is not "no
+        # VAID", it is bad input, and NO_VAID's pass-through/denial is
+        # reserved for a hop that genuinely carries none. An absent
+        # /vaidChain key and a present, empty one are deliberately NOT
+        # distinguished from each other here: both assert zero ancestors,
+        # which is consistent with there being no leaf either, so there is
+        # nothing for either shape to be inconsistent with.
+        if chain_raw is not None and chain_raw != []:
+            return _deny(
+                VerifyCode.UNPARSEABLE,
+                f"metadata[{METADATA_CHAIN_KEY!r}] is present and non-empty, but "
+                f"metadata[{METADATA_VAID_KEY!r}] (the leaf) is absent",
+            )
         if require_vaid:
             return _deny(
                 VerifyCode.NO_VAID,
@@ -388,7 +407,6 @@ def verify_a2a_message(
             "document object",
         )
 
-    chain_raw = metadata.get(METADATA_CHAIN_KEY)
     if chain_raw is None:
         chain_raw = []
     if not isinstance(chain_raw, list) or not all(isinstance(d, dict) for d in chain_raw):

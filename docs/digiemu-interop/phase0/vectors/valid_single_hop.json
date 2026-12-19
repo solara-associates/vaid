@@ -1,0 +1,52 @@
+{
+  "_comment": "A root agent VAID, no delegation, presenting a validly signed request. Both result dimensions are the positive control: nothing here should ever fail.",
+  "expected": {
+    "authority_assessment": "VALID",
+    "reason": null,
+    "verification_outcome": "PASS"
+  },
+  "holder_public_key_hex": "3099466c73143f1cb3faab348f2c6262831795b3c1b0f9d248cac466e4cab7bb",
+  "kernel_public_key_hex": "5da38ce47929c921f823cfb1a640ddaa93de46b4c95fb93ee3de956fab678481",
+  "lineage_assembled": [
+    "377278ea-a9a4-4e77-978d-e8b61dbd7246"
+  ],
+  "pop_signature_verifies": true,
+  "request": {
+    "payload": {
+      "bodySha256": "f33ea23b07c9235108874327c034adbd6f121126b7cd349bf888a3ae7a4831ba",
+      "clientNonce": "01010101010101010101010101010101",
+      "method": "POST",
+      "path": "/v1/synthetic/task",
+      "tenantId": "digiemu-phase0-synthetic",
+      "timestamp": "2026-11-03T13:00:00Z",
+      "vaidId": "377278ea-a9a4-4e77-978d-e8b61dbd7246"
+    },
+    "signature_hex": "3fe9f272fda36091f2f34026ae446f5299633ab9d804c17a43b3620644cb17473317e2de9ba0d9b81c40021c5846bd7f5dea4db46b30723885c921b148fd2507"
+  },
+  "revocation_status": "NotRevoked",
+  "scenario": "valid-single-hop",
+  "vaid_document": {
+    "agent_class": "root-agent",
+    "capability_set": [
+      "execute"
+    ],
+    "expires_at": "2026-11-04T12:00:00Z",
+    "issued_at": "2026-11-03T12:00:00Z",
+    "kernel_key_thumbprint": "urn:ietf:params:oauth:jwk-thumbprint:sha-256:2mb4hJvXTCKXhtAtA1aPPjn7s7Yz9hiL60EXo5H3-cQ",
+    "kernel_signature_hex": "91d92efdfea842125a7545522770e63347d91d4d6440fcc33cb09879f5c187fcbcbe033b73801785c2093ab509d458d86ea4a59ce63509afa503f3c62c4a380b",
+    "lineage_hash": "b8e5178ccc581a97acd908ff292abb8658bfdbfcf665fb7b19e9701ea9ff4845",
+    "parent_vaid": null,
+    "public_key_der_hex": "3099466c73143f1cb3faab348f2c6262831795b3c1b0f9d248cac466e4cab7bb",
+    "scope_boundary": [
+      {
+        "kind": "prefix",
+        "value": "digiemu.synthetic.task"
+      }
+    ],
+    "sig_version": 4,
+    "tenant_id": "digiemu-phase0-synthetic",
+    "trust_domain": "vaid.example",
+    "vaid_id": "377278ea-a9a4-4e77-978d-e8b61dbd7246"
+  },
+  "vaid_verdict": "Valid"
+}

@@ -1,0 +1,61 @@
+{
+  "_comment": "An attempt to delegate a second hop (root -> child -> grandchild) under the shipped default DEFAULT_MAX_DELEGATION_DEPTH = 1 (crates/vaid-mint/src/mint.rs:39-40). mint_child (mint.rs:508-526) walks the authenticated parent's assembled lineage and refuses before any key work once child_depth > max_delegation_depth. No grandchild VAID is ever issued.",
+  "attempted_grandchild_depth": 2,
+  "child_authenticated_depth": 1,
+  "child_vaid_document": {
+    "agent_class": "sub-agent",
+    "capability_set": [
+      "execute"
+    ],
+    "expires_at": "2026-11-04T12:00:00Z",
+    "issued_at": "2026-11-03T12:05:00Z",
+    "kernel_key_thumbprint": "urn:ietf:params:oauth:jwk-thumbprint:sha-256:2mb4hJvXTCKXhtAtA1aPPjn7s7Yz9hiL60EXo5H3-cQ",
+    "kernel_signature_hex": "95923f07308c67a9ee7eedbf84be51b75acd27a062af990a23384c41fe78c687f80544ad5eb900c82e24621b8485bd5b03b5ae525ff552ca9b9f3e790282360f",
+    "lineage_hash": "bc7ba8d5a597ddd65b340d369544f0203f13b3df2690f7369f73c13ccd40e2d0",
+    "parent_vaid": "1fbdaf3f-8000-4869-b803-999853cb8ee7",
+    "public_key_der_hex": "adcd807df4f6fe544d4faa3c1635d0ec5f70bc4b68802fb3d5d79a1a0db8e4f9",
+    "scope_boundary": [
+      {
+        "kind": "prefix",
+        "value": "digiemu.synthetic.task.subtask"
+      }
+    ],
+    "sig_version": 4,
+    "tenant_id": "digiemu-phase0-synthetic",
+    "trust_domain": "vaid.example",
+    "vaid_id": "5d3b51bf-a40f-48be-b909-401701551db9"
+  },
+  "expected": {
+    "authority_assessment": "NOT_AUTHORISED",
+    "note": "Same reasoning as scope_widened_on_delegation: no credential was minted, and the mint's refusal is a conclusive finding (the attempted depth exceeds the configured maximum) rather than a case the evidence fails to settle. NOT_AUTHORISED is proposed by Solara, to be agreed with DigiEmu.",
+    "reason": "depth_exceeded",
+    "verification_outcome": "FAIL"
+  },
+  "max_delegation_depth": 1,
+  "mint_would_refuse": true,
+  "refusal_reason": "mint_child: minting this child would reach delegation depth 2, exceeding this mint's configured maximum of 1 (mint.rs:520-525)",
+  "root_vaid_document": {
+    "agent_class": "root-agent",
+    "capability_set": [
+      "execute"
+    ],
+    "expires_at": "2026-11-04T12:00:00Z",
+    "issued_at": "2026-11-03T12:00:00Z",
+    "kernel_key_thumbprint": "urn:ietf:params:oauth:jwk-thumbprint:sha-256:2mb4hJvXTCKXhtAtA1aPPjn7s7Yz9hiL60EXo5H3-cQ",
+    "kernel_signature_hex": "10c1d1724176f82c1931d6c6a4ea87368c44eb95731df8ac19db15f4e4f01dfa284a4aaceb05f6415bc85301440b573d286f16de7a24032baa0888c39cc3e009",
+    "lineage_hash": "893967e89c0c0ac397f786eb0023a45f8148112d235437fd22af8fe3f8409cc4",
+    "parent_vaid": null,
+    "public_key_der_hex": "712dd787e14015bf27be759f1a7ddb762e0c7f01d4a14a889d06c4a2f42a0f27",
+    "scope_boundary": [
+      {
+        "kind": "prefix",
+        "value": "digiemu.synthetic.task"
+      }
+    ],
+    "sig_version": 4,
+    "tenant_id": "digiemu-phase0-synthetic",
+    "trust_domain": "vaid.example",
+    "vaid_id": "1fbdaf3f-8000-4869-b803-999853cb8ee7"
+  },
+  "scenario": "delegation-beyond-depth-limit"
+}
