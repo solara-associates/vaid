@@ -544,6 +544,7 @@ The cross-language set:
 | `verdict_v1.json` | the negative path — which failure, not just that one occurred |
 | `pathquery_v1.json` | path-with-query canonicalization |
 | `completion_v1.json` | completion records |
+| `budget_v1.json` | quantitative budget caveats (cost, tokens, calls, wall-clock) as a scope kind, and fan-out across multiple children at a parent's exact limit |
 
 `request_sig_rfc9421_v1.json` is the one vector here whose expected bytes were
 **not produced by this project**. Its `rfc9421_appendix_b26` case is RFC 9421's
