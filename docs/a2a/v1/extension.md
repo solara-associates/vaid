@@ -203,15 +203,23 @@ array position):
 ```
 
 An agent that activates the extension but finds no `/vaid` key present treats the
-hop as not carrying a VAID (§2's `requireVaid` governs whether that is fatal),
-regardless of what `/vaidChain` carries: whether that absence is itself fatal
-depends only on `requireVaid`, never on the chain.
+hop as not carrying a VAID (§2's `requireVaid` governs whether that is fatal) —
+**unless `/vaidChain` is present and carries at least one document, which is
+checked first and is fatal regardless of `requireVaid`** (next paragraph). A
+`/vaid`-absent hop whose `/vaidChain` is itself absent, or present as an empty
+array, is unaffected by that check and falls through to the ordinary
+`requireVaid` treatment.
 
-**A `/vaidChain` key present and carrying at least one document, with no `/vaid`
-key, is malformed input under §6's authenticity check (`UNPARSEABLE`).** A
-document cannot be an ancestor of a leaf that was not presented, so a non-empty
-chain with no leaf names a relationship that does not exist, and that is a
-defect in the input, not a property of any one ancestor in it.
+**A `/vaidChain` key present and carrying at least one document, with no
+`/vaid` key, MUST be refused as malformed input (`UNPARSEABLE`), checked
+before `require_vaid` and never folded into `NO_VAID`.** A document cannot be
+an ancestor of a leaf that was not presented, so a non-empty chain with no
+leaf names a relationship that does not exist, and that is a defect in the
+input's shape, not a property of any one ancestor in it, and not simply "a hop
+with no VAID" — `NO_VAID`'s pass-through (or denial, with `requireVaid`) is
+reserved for a hop that genuinely carries none. Vector `19` exercises this
+directly: a real, authentically signed document under `/vaidChain`, no `/vaid`
+at all, `expected_error_code: "unparseable"`.
 
 An *absent* `/vaidChain` key and a `/vaidChain` key present as an empty array
 are **not** distinguished by this rule, and a conforming implementation MUST
