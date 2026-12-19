@@ -26,6 +26,9 @@ the moment one is reachable; until then it is skipped, not faked - run.sh
 reports `outbound leg SKIPPED` rather than printing a pass for a leg that
 did not call Entra at all.
 
+See `RESULTS.md` for the dated record of each time this has actually been
+run against a real tenant, redacted - not "this should work," a run that did.
+
 ## Running it
 
 Requires Docker. From this directory, with the env vars SETUP.md names
