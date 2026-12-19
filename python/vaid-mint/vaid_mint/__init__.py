@@ -5,6 +5,15 @@ The Python mirror of the Rust ``vaid-mint`` crate: mint a root VAID
 (:meth:`~vaid_mint.mint.MintService.mint_child`), where a child's authority is
 always a subset of its parent's (``child ⊆ parent``).
 
+**``mint_root`` returns the document; ``mint_child`` does not.**
+:meth:`~vaid_mint.mint.MintService.mint_child` returns a
+:class:`~vaid_mint.mint_types.MintChildResponse` whose ``.vaid`` holds the
+document — a child's expiry can be clamped to its parent's at issuance (ADR-0007),
+and that clamp is surfaced on the response rather than hidden inside a document
+field that on its own looks like an ordinary expiry. The asymmetry with
+``mint_root`` is deliberate; see :meth:`~vaid_mint.mint.MintService.mint_child`'s
+own docstring before writing ``vaid = mint.mint_child(...)`` by symmetry.
+
 This is the open engine of a HashiCorp-Vault-style split; the managed authority
 (KMS-backed keys, the *durable, hash-chained* audit-of-record, and *durable*
 revocation) is the closed
@@ -233,4 +242,4 @@ __all__ = [
     "validate_max_delegation_depth",
 ]
 
-__version__ = "0.11.0"
+__version__ = "0.12.0"

@@ -98,6 +98,23 @@ jobs:
       # tests simply do not run.
       - name: pytest conformance suite (vaid-pop + vaid-mint + vaid-langchain + vaid-a2a + vaid-adk + vaid-jwt-bridge + vaid-mcp)
         run: python -m pytest python/vaid-pop python/vaid-mint python/vaid-langchain python/vaid-a2a python/vaid-adk python/vaid-jwt-bridge python/vaid-mcp
+      # vaid-entra is NOT installed/run in the combined steps above: every
+      # tests/ directory above is a bare "tests" package with its own
+      # conftest.py and no __init__.py, so Python's import cache registers
+      # whichever one pytest loads first under the single name "conftest" -
+      # adding vaid-entra's to that same process made vaid-mint's own
+      # `from conftest import ...` resolve to vaid-entra's conftest.py
+      # instead (confirmed empirically: 611 passed without it, the same
+      # command errors with ImportError once it is added). A fresh process
+      # avoids the collision entirely; this package's tests (and the
+      # packaged conformance firewall a consumer runs post-install) were
+      # otherwise never exercised in CI at all (session s1141).
+      - name: Install vaid-entra (local tree) + test deps
+        run: python -m pip install "./python/vaid-entra[test]"
+      - name: pytest conformance suite (vaid-entra)
+        run: python -m pytest python/vaid-entra
+      - name: vaid-entra packaged conformance firewall (vaid-entra-conformance)
+        run: vaid-entra-conformance
 
   supply-chain:
     name: Supply chain (cargo-audit + pip-audit + npm audit + SBOM)
@@ -133,6 +150,13 @@ jobs:
       # reachable without a google-adk release we do not control and vaid-adk's
       # declared range (google-adk>=2.0,<3) is not the thing capping it. Revisit
       # when google-adk publishes a release that allows opentelemetry-api>=1.45.1.
+      #
+      # vaid-langchain/requirements.lock: PYSEC-2026-4403/4404/4405/4406 (orjson,
+      # filed 2026-12-08/10) are ignored here. orjson is transitive (pulled in by
+      # langchain-core/langsmith, not a direct vaid-langchain dependency), and
+      # 3.13.0 -- the pin here -- is the newest release on PyPI as of 2026-12-15;
+      # none of the four has a fixed version published yet. Revisit when orjson
+      # ships a release past 3.13.0 that resolves them.
       - name: pip-audit (every committed requirements.lock)
         run: |
           set -e
@@ -140,6 +164,12 @@ jobs:
             echo "::group::pip-audit $lock"
             if [ "$lock" = "python/vaid-adk/requirements.lock" ]; then
               python -m pip_audit -r "$lock" --ignore-vuln CVE-2026-114603
+            elif [ "$lock" = "python/vaid-langchain/requirements.lock" ]; then
+              python -m pip_audit -r "$lock" \
+                --ignore-vuln PYSEC-2026-4403 \
+                --ignore-vuln PYSEC-2026-4404 \
+                --ignore-vuln PYSEC-2026-4405 \
+                --ignore-vuln PYSEC-2026-4406
             else
               python -m pip_audit -r "$lock"
             fi
@@ -286,6 +316,66 @@ jobs:
       # more often than it is executed, which is how it comes to be wrong.
       - name: Run the quickstart (fails the job on any non-zero exit)
         run: python examples/quickstart/quickstart.py
+
+  netclaw-vaid-example:
+    name: NetClaw + VAID example (pytest + scenario script, NetClaw pinned to 8ea6977)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Set up Python
+        uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
+        with:
+          python-version: "3.12"
+      # This example is new, built against THIS tree's vaid-mint/vaid-pop, not the
+      # published package — unlike `quickstart` above, it is not yet the thing a
+      # README tells a reader to `pip install`.
+      - name: Install vaid-pop + vaid-mint (local tree) + pytest
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ./python/vaid-pop ./python/vaid-mint pytest
+      # NetClaw (github.com/automateyournetwork/netclaw, Apache-2.0) is not
+      # pip-installable at the subdirectory this example needs, so it is fetched
+      # by git at the pinned commit rather than via pip. The fetch is cached by
+      # netclaw_checkout.py's own idempotency check; this is a plain shallow-free
+      # clone of a public repository, no credentials involved.
+      - name: pytest (adapter accept/refuse, allowed, widen-refused, revoked, auditor)
+        run: python -m pytest tests/
+        working-directory: examples/netclaw-vaid
+      - name: Run the scenario script end to end
+        run: python run.py
+        working-directory: examples/netclaw-vaid
+      - name: Run the standalone offline auditor against the exported bundle
+        run: python auditor.py netclaw_vaid_audit_bundle.json
+        working-directory: examples/netclaw-vaid
+
+  wag-vaid-interop-example:
+    name: WAG + VAID interop example (hermetic pytest + demo, for WIMSE)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Set up Python
+        uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
+        with:
+          python-version: "3.12"
+      # Built against THIS tree's vaid-mint/vaid-pop/vaid-spiffe, not the
+      # published packages — same reasoning as the NetClaw + VAID example above.
+      # The real-SPIRE path (spire/run_real_spire.sh, Docker) is exercised
+      # locally, not in this job; test_real_spire.py skips without spire/out/.
+      - name: Install vaid-pop + vaid-mint + vaid-spiffe (local tree) + the example + pytest
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ./python/vaid-pop ./python/vaid-mint ./python/vaid-spiffe pytest
+          python -m pip install -e ./examples/wag-vaid-interop
+      - name: "pytest (hermetic: 8 passed, 1 skipped without Docker)"
+        run: python -m pytest tests/ -q
+        working-directory: examples/wag-vaid-interop
+      - name: Run the demo end to end (hermetic)
+        run: python demo.py
+        working-directory: examples/wag-vaid-interop
 
   package-quickstarts:
     name: Package quickstarts run against their PUBLISHED dependencies
@@ -463,6 +553,18 @@ jobs:
           cmp \
             crates/vaid-client/tests/vectors/operator_pop_v1.json \
             typescript/vaid-client/vectors/operator_pop_v1.json
+          # The RFC 9421 request-signing vector (vaid-pop 0.3.0 / npm 0.7.0).
+          # Three copies, one per language. This cmp is the only thing that makes
+          # "Rust == Python == TypeScript" true of the NEW scheme; each language's
+          # own firewall checks only its own vendored copy, so without this a
+          # per-language edit to the frozen base string passes three green
+          # firewalls while the three languages no longer agree.
+          cmp \
+            crates/vaid-pop/tests/vectors/request_sig_rfc9421_v1.json \
+            python/vaid-pop/vaid_pop/vectors/request_sig_rfc9421_v1.json
+          cmp \
+            crates/vaid-pop/tests/vectors/request_sig_rfc9421_v1.json \
+            typescript/vaid-pop/vectors/request_sig_rfc9421_v1.json
       # (b) Re-run BOTH conformance suites against their vendored vectors so this
       # single job proves: Rust output == vector AND Python output == vector, and
       # (via the cmp above) the two vectors are the same bytes ⇒ Rust == Python.
@@ -973,7 +1075,7 @@ jobs:
             ./python/vaid-a2a \
             ./python/vaid-adk \
             ./python/vaid-jwt-bridge
-      - name: vaid-a2a packaged firewall (extension verdicts, all 14 vectors)
+      - name: vaid-a2a packaged firewall (extension verdicts, all 19 vectors)
         run: vaid-a2a-conformance
       - name: vaid-adk packaged firewall (frozen chain verdicts, fail-closed denials)
         run: vaid-adk-conformance
@@ -997,6 +1099,16 @@ jobs:
       # node is preinstalled on ubuntu-latest; the checks use only built-ins + fetch.
       - name: Verify docs/capabilities.json matches reality (registries + blocker PR state)
         run: node scripts/verify-capabilities.mjs
+        env:
+          # Authenticated GitHub API calls get 1,000 req/hour per repo instead of
+          # the 60/hour per IP shared with every other job on the runner's
+          # outbound address — see vaid#91.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Fixture test for the ecosystem-coverage check above (vaid#105): asserts a
+      # dropped registry actually fails, so this check's own failure mode has
+      # been observed to fire at least once.
+      - name: Verify ecosystem-coverage check fires on a dropped registry (fixture test)
+        run: node --test scripts/verify-capabilities.test.mjs
       # capabilities.json is SERVED on /capabilities and vendored by the site, so
       # every version it names is published copy. Twice a release has left a
       # sentence in it that the registries disprove, and both times a human caught

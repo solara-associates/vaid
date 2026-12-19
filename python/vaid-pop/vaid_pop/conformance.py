@@ -42,6 +42,15 @@ from vaid_pop import (
 )
 
 
+from cryptography.hazmat.primitives.serialization import (
+    Encoding as _RAW_ENC_CLS,
+    PublicFormat as _RAW_PUB_CLS,
+)
+
+_RAW_ENCODING = _RAW_ENC_CLS.Raw
+_RAW_PUBLIC_FORMAT = _RAW_PUB_CLS.Raw
+
+
 class ConformanceError(AssertionError):
     """A cross-language byte-identity divergence — a hard BLOCKER, never ship-anyway."""
 
@@ -56,6 +65,143 @@ def load_completion_vector() -> dict:
     """The completion-record conformance vector bundled with the installed package."""
     data = files("vaid_pop").joinpath("vectors/completion_v1.json").read_text()
     return json.loads(data)
+
+
+def load_rfc9421_vector() -> dict:
+    """The RFC 9421 request-signing vector bundled with the installed package."""
+    data = files("vaid_pop").joinpath("vectors/request_sig_rfc9421_v1.json").read_text()
+    return json.loads(data)
+
+
+def _rfc9421_case(case: dict):
+    """Rebuild one case's context and parameters from the vector."""
+    from vaid_pop.rfc9421 import RequestContext, SignatureParams
+
+    req = case["request"]
+    ctx = RequestContext(
+        method=req["method"],
+        authority=req["authority"],
+        path=req["path"],
+        # `null` and `""` are DIFFERENT messages under §2.2.7; the vector's
+        # JSON null is the absent-query case.
+        query=req.get("query"),
+    )
+    for name, value in req.get("headers", []):
+        ctx.with_header(name, value)
+    p = case["signature_params"]
+    params = SignatureParams(
+        created=p["created"],
+        nonce=p.get("nonce"),
+        keyid=p.get("keyid"),
+        alg=p.get("alg"),
+    )
+    return case["covered_components"], ctx, params
+
+
+def check_rfc9421_bases(v: dict) -> None:
+    """THE SIGNATURE BASE, byte for byte, for every case.
+
+    Checked separately from the signature and BEFORE it, because a signature
+    mismatch names no cause: it cannot distinguish a wrong `@query` rule from a
+    wrong parameter order from a wrong key. A base-string diff names the line.
+    """
+    from vaid_pop.rfc9421 import signature_base
+
+    cases = v.get("cases") or {}
+    if not cases:
+        raise ConformanceError("RFC 9421 vector has zero cases — BLOCKER")
+    for name, case in cases.items():
+        components, ctx, params = _rfc9421_case(case)
+        got = signature_base(components, ctx, params)
+        want = case["signature_base"]
+        if got != want:
+            raise ConformanceError(
+                f"{name}: signature base diverged from the frozen vector — BLOCKER\n"
+                f"  got    = {got!r}\n  vector = {want!r}"
+            )
+
+
+def check_rfc9421_signatures(v: dict) -> None:
+    """The deterministic Ed25519 signature over each base, from the case's seed.
+
+    For `rfc9421_appendix_b26` the expected bytes are the RFC's OWN, so that
+    case is the only one here measuring us against the standard rather than
+    against our own encoder. Its absence is a BLOCKER in itself.
+    """
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    from vaid_pop.rfc9421 import signature_base
+
+    cases = v.get("cases") or {}
+    saw_appendix = False
+    for name, case in cases.items():
+        components, ctx, params = _rfc9421_case(case)
+        seed = bytes.fromhex(case["ed25519"]["private_key_seed_hex"])
+        sk = Ed25519PrivateKey.from_private_bytes(seed)
+        pub = sk.public_key().public_bytes(
+            _RAW_ENCODING, _RAW_PUBLIC_FORMAT
+        )
+        want_pub = case["ed25519"]["public_key_hex"]
+        if pub.hex() != want_pub:
+            raise ConformanceError(
+                f"{name}: public key derived from the frozen seed diverged — BLOCKER\n"
+                f"  got    = {pub.hex()}\n  vector = {want_pub}"
+            )
+
+        base = signature_base(components, ctx, params)
+        # Over the base ITSELF. Pre-hashing produces a valid signature over the
+        # wrong bytes; that is the whole reason this vector exists.
+        sig = sk.sign(base.encode("ascii"))
+
+        if "signature_hex" in case["ed25519"]:
+            if sig.hex() != case["ed25519"]["signature_hex"]:
+                raise ConformanceError(
+                    f"{name}: signature diverged from the frozen vector — BLOCKER\n"
+                    f"  got    = {sig.hex()}\n  vector = {case['ed25519']['signature_hex']}"
+                )
+        elif "signature_b64" in case["ed25519"]:
+            saw_appendix = True
+            got_b64 = base64.b64encode(sig).decode()
+            if got_b64 != case["ed25519"]["signature_b64"]:
+                raise ConformanceError(
+                    f"{name}: signature diverged from the RFC's own bytes — BLOCKER\n"
+                    f"  got    = {got_b64}\n  vector = {case['ed25519']['signature_b64']}"
+                )
+        else:
+            raise ConformanceError(f"{name}: case carries no expected signature — BLOCKER")
+
+    if not saw_appendix:
+        # A vector that lost its external anchor still passes every self-check,
+        # which is exactly the state in which a drift from RFC 9421 goes unseen.
+        raise ConformanceError(
+            "no case carried the RFC 9421 appendix signature — the vector's only "
+            "external anchor is gone — BLOCKER"
+        )
+
+
+def check_rfc9421_content_digest(v: dict) -> None:
+    """RFC 9530 Content-Digest agrees with the body each case carries."""
+    from vaid_pop.rfc9421 import HEADER_CONTENT_DIGEST, content_digest_sha256
+
+    for name, case in (v.get("cases") or {}).items():
+        req = case["request"]
+        if "body_b64" in req:
+            body = base64.b64decode(req["body_b64"])
+        elif "body_utf8" in req:
+            body = req["body_utf8"].encode()
+        else:
+            continue
+        declared = next(
+            (val for (hn, val) in req.get("headers", []) if hn == HEADER_CONTENT_DIGEST),
+            None,
+        )
+        if declared is not None:
+            computed = content_digest_sha256(body)
+            if declared != computed:
+                raise ConformanceError(
+                    f"{name}: Content-Digest does not match the case's own body — BLOCKER\n"
+                    f"  header   = {declared}\n  computed = {computed}"
+                )
 
 
 def check_completion(v: dict) -> None:
@@ -174,6 +320,10 @@ def run() -> dict:
     check_signature(v)
     check_request_signer(v)
     check_completion(load_completion_vector())
+    r = load_rfc9421_vector()
+    check_rfc9421_bases(r)
+    check_rfc9421_signatures(r)
+    check_rfc9421_content_digest(r)
     return v
 
 
@@ -196,6 +346,18 @@ def test_packaged_completion_matches_frozen_vector() -> None:
     check_completion(load_completion_vector())
 
 
+def test_packaged_rfc9421_bases_match_frozen_vector() -> None:
+    check_rfc9421_bases(load_rfc9421_vector())
+
+
+def test_packaged_rfc9421_signatures_match_frozen_vector() -> None:
+    check_rfc9421_signatures(load_rfc9421_vector())
+
+
+def test_packaged_rfc9421_content_digest_matches_body() -> None:
+    check_rfc9421_content_digest(load_rfc9421_vector())
+
+
 def main() -> int:
     try:
         v = run()
@@ -203,13 +365,19 @@ def main() -> int:
         print(f"CROSS-LANGUAGE PoP FIREWALL: MISMATCH — BLOCKER\n{exc}")
         return 1
     c = load_completion_vector()
+    r = load_rfc9421_vector()
+    # Every vector run() checked is named here. A firewall whose PASS line is
+    # silent about a vector it checked invites the reader to assume it did not,
+    # and a firewall silent about one it did NOT check is worse.
+    cases = sorted((r.get("cases") or {}).keys())
     print(
         "CROSS-LANGUAGE PoP FIREWALL: PASS — installed signer == frozen vectors, "
         "byte-for-byte\n"
         f"  operator   digest    = {v['digest_sha256_hex']}\n"
         f"  operator   signature = {v['ed25519']['signature_hex']}\n"
         f"  completion digest    = {c['digest_sha256_hex']}\n"
-        f"  completion signature = {c['ed25519']['signature_hex']}"
+        f"  completion signature = {c['ed25519']['signature_hex']}\n"
+        f"  rfc9421    cases     = {len(cases)} ({', '.join(cases)})"
     )
     return 0
 

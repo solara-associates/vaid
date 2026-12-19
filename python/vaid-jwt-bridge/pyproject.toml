@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "vaid-jwt-bridge"
-version = "0.2.1"
+version = "0.3.0"
 description = "Token bridge for the VAID standard: verify a full VAID delegation chain and, only on a full pass, exchange it for a short-lived standard JWT (EdDSA or ES256) a gateway can verify against a published JWKS, per docs/jwt/v1/profile.md."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -34,7 +34,19 @@ classifiers = [
 # itself canonicalizes a VAID document, so the digest is reproducible by a
 # third party using the same library).
 dependencies = [
-    "vaid-mint>=0.11.0,<0.12",
+    # Upper bound widened to <0.13 for vaid-mint 0.12.0.
+    #
+    # vaid-mint 0.12.0 changes NOTHING in its own behaviour -- no API, no wire
+    # format, no vector. Its only change is that its own `vaid-pop` bound
+    # admits 0.3.x, which it has to because vaid-pop 0.3.0 is published and
+    # the old `<0.3` cap made the two uninstallable together.
+    #
+    # Left at <0.12 this package cannot be installed beside the vaid-mint in
+    # this tree at all: the integration-firewall CI job installs vaid-mint
+    # FROM THE TREE, and `pip install ./python/vaid-mint ./python/vaid-a2a`
+    # resolves ResolutionImpossible. A cap at the next minor means every minor
+    # bump of a mid-graph package is a change to every dependent.
+    "vaid-mint>=0.11.0,<0.13",
     "jwcrypto>=1.5",
     "rfc8785>=0.1.2",
 ]

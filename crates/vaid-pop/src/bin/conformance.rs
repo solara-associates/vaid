@@ -57,6 +57,9 @@ use ring::signature::{Ed25519KeyPair, KeyPair};
 use serde_json::Value;
 
 use vaid_pop::request_auth::RequestAuthPayload;
+use vaid_pop::rfc9421::{
+    self, content_digest_sha256, signature_base, RequestContext, SignatureParams,
+};
 use vaid_pop::request_completion::{AssuranceTier, CompletionRecord};
 use vaid_pop::vaid_pop::canonical_request_signing_bytes;
 
@@ -86,6 +89,18 @@ fn unhex(s: &str) -> Vec<u8> {
         .step_by(2)
         .map(|i| u8::from_str_radix(&s[i..i + 2], 16).expect("vector hex is well-formed"))
         .collect()
+}
+
+fn base64_standard(bytes: &[u8]) -> String {
+    use base64::engine::general_purpose::STANDARD;
+    use base64::Engine as _;
+    STANDARD.encode(bytes)
+}
+
+fn base64_decode(s: &str) -> Option<Vec<u8>> {
+    use base64::engine::general_purpose::STANDARD;
+    use base64::Engine as _;
+    STANDARD.decode(s).ok()
 }
 
 fn assert_hex(label: &str, got: &str, want: &str) -> Check {
@@ -211,6 +226,170 @@ fn check_assurance_tiers(v: &Value) -> Check {
     Ok(())
 }
 
+
+// ── RFC 9421 request-signing vector ──────────────────────────────────────────
+
+/// Rebuild one case's [`RequestContext`] and [`SignatureParams`] from the vector.
+fn rfc9421_case(case: &Value) -> Result<(Vec<String>, RequestContext, SignatureParams), ConformanceError> {
+    let components: Vec<String> = case["covered_components"]
+        .as_array()
+        .ok_or_else(|| ConformanceError("case missing covered_components — BLOCKER".into()))?
+        .iter()
+        .map(|c| c.as_str().unwrap_or_default().to_string())
+        .collect();
+
+    let req = &case["request"];
+    let mut ctx = RequestContext::new(
+        req["method"].as_str().unwrap_or_default(),
+        req["authority"].as_str().unwrap_or_default(),
+        req["path"].as_str().unwrap_or_default(),
+        // `null` and `""` are DIFFERENT messages under §2.2.7; as_str() on null
+        // yields None, which is the absent-query case the vector means.
+        req["query"].as_str().map(str::to_string),
+    );
+    for pair in req["headers"].as_array().into_iter().flatten() {
+        let name = pair[0].as_str().unwrap_or_default();
+        let value = pair[1].as_str().unwrap_or_default();
+        ctx = ctx.with_header(name, value);
+    }
+
+    let p = &case["signature_params"];
+    let params = SignatureParams {
+        created: p["created"]
+            .as_i64()
+            .ok_or_else(|| ConformanceError("case missing created — BLOCKER".into()))?,
+        nonce: p["nonce"].as_str().map(str::to_string),
+        keyid: p["keyid"].as_str().map(str::to_string),
+        alg: p["alg"].as_str().map(str::to_string),
+    };
+    Ok((components, ctx, params))
+}
+
+/// THE SIGNATURE BASE, byte for byte, for every case.
+///
+/// Checked separately from the signature and BEFORE it, because a signature
+/// mismatch names no cause: it cannot distinguish a wrong `@query` rule from a
+/// wrong parameter order from a wrong key. A base-string diff names the line.
+fn check_rfc9421_bases(v: &Value) -> Check {
+    let cases = v["cases"]
+        .as_object()
+        .ok_or_else(|| ConformanceError("vector has no cases — BLOCKER".into()))?;
+    if cases.is_empty() {
+        return Err(ConformanceError("vector has zero cases — BLOCKER".into()));
+    }
+    for (name, case) in cases {
+        let (components, ctx, params) = rfc9421_case(case)?;
+        let refs: Vec<&str> = components.iter().map(String::as_str).collect();
+        let got = signature_base(&refs, &ctx, &params)
+            .map_err(|e| ConformanceError(format!("{name}: no signature base — BLOCKER: {e}")))?;
+        let want = case["signature_base"].as_str().unwrap_or_default();
+        if got != want {
+            return Err(ConformanceError(format!(
+                "{name}: signature base diverged from the frozen vector — BLOCKER\n  got    = {got:?}\n  vector = {want:?}"
+            )));
+        }
+    }
+    Ok(())
+}
+
+/// The deterministic Ed25519 signature over each base, from the case's own seed.
+///
+/// For `rfc9421_appendix_b26` the expected bytes are the RFC's own, so this is
+/// the one check here that measures us against the standard rather than against
+/// our own encoder.
+fn check_rfc9421_signatures(v: &Value) -> Check {
+    let cases = v["cases"]
+        .as_object()
+        .ok_or_else(|| ConformanceError("vector has no cases — BLOCKER".into()))?;
+    let mut saw_appendix = false;
+    for (name, case) in cases {
+        let (components, ctx, params) = rfc9421_case(case)?;
+        let refs: Vec<&str> = components.iter().map(String::as_str).collect();
+        let seed = unhex(
+            case["ed25519"]["private_key_seed_hex"]
+                .as_str()
+                .ok_or_else(|| ConformanceError(format!("{name}: no seed — BLOCKER")))?,
+        );
+        let want_pub = case["ed25519"]["public_key_hex"].as_str().unwrap_or_default();
+        let kp = Ed25519KeyPair::from_seed_and_public_key(&seed, &unhex(want_pub)).map_err(|e| {
+            ConformanceError(format!(
+                "{name}: frozen seed and public key disagree — BLOCKER: {e}"
+            ))
+        })?;
+        assert_hex(
+            &format!("{name} public key"),
+            &to_hex(kp.public_key().as_ref()),
+            want_pub,
+        )?;
+
+        let base = signature_base(&refs, &ctx, &params)
+            .map_err(|e| ConformanceError(format!("{name}: no signature base — BLOCKER: {e}")))?;
+        // Over the base ITSELF. Pre-hashing produces a valid signature over the
+        // wrong bytes; that is the whole reason this vector exists.
+        let sig = kp.sign(base.as_bytes());
+
+        if let Some(want_hex) = case["ed25519"]["signature_hex"].as_str() {
+            assert_hex(&format!("{name} signature"), &to_hex(sig.as_ref()), want_hex)?;
+        } else if let Some(want_b64) = case["ed25519"]["signature_b64"].as_str() {
+            saw_appendix = true;
+            let got_b64 = base64_standard(sig.as_ref());
+            if got_b64 != want_b64 {
+                return Err(ConformanceError(format!(
+                    "{name}: signature diverged from the RFC's own bytes — BLOCKER\n  got    = {got_b64}\n  vector = {want_b64}"
+                )));
+            }
+        } else {
+            return Err(ConformanceError(format!(
+                "{name}: case carries no expected signature — BLOCKER"
+            )));
+        }
+    }
+    if !saw_appendix {
+        // A vector that lost its external anchor still passes every self-check,
+        // which is exactly the state in which a drift from RFC 9421 goes unseen.
+        return Err(ConformanceError(
+            "no case carried the RFC 9421 appendix signature — the vector's only external \
+             anchor is gone — BLOCKER"
+                .into(),
+        ));
+    }
+    Ok(())
+}
+
+/// RFC 9530 `Content-Digest` agrees with the body each case carries.
+fn check_rfc9421_content_digest(v: &Value) -> Check {
+    let cases = v["cases"]
+        .as_object()
+        .ok_or_else(|| ConformanceError("vector has no cases — BLOCKER".into()))?;
+    for (name, case) in cases {
+        let req = &case["request"];
+        let body: Vec<u8> = if let Some(b64) = req["body_b64"].as_str() {
+            base64_decode(b64).ok_or_else(|| {
+                ConformanceError(format!("{name}: body_b64 does not decode — BLOCKER"))
+            })?
+        } else if let Some(utf8) = req["body_utf8"].as_str() {
+            utf8.as_bytes().to_vec()
+        } else {
+            continue;
+        };
+        let declared = req["headers"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|p| p[0].as_str() == Some(rfc9421::HEADER_CONTENT_DIGEST))
+            .and_then(|p| p[1].as_str());
+        if let Some(declared) = declared {
+            let computed = content_digest_sha256(&body);
+            if declared != computed {
+                return Err(ConformanceError(format!(
+                    "{name}: Content-Digest does not match the case's own body — BLOCKER\n  header   = {declared}\n  computed = {computed}"
+                )));
+            }
+        }
+    }
+    Ok(())
+}
+
 /// One vector's filename paired with the checks that say what it means.
 type VectorCheck = (&'static str, &'static [fn(&Value) -> Check]);
 
@@ -226,6 +405,14 @@ const VECTOR_CHECKS: &[VectorCheck] = &[
     (
         "completion_v1.json",
         &[check_completion, check_assurance_tiers],
+    ),
+    (
+        "request_sig_rfc9421_v1.json",
+        &[
+            check_rfc9421_bases,
+            check_rfc9421_signatures,
+            check_rfc9421_content_digest,
+        ],
     ),
 ];
 

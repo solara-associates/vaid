@@ -91,6 +91,52 @@ fn test1_bypass_revoking_parent_rejects_child() {
     );
 }
 
+/// TEST 1b — THREE-GENERATION CASCADE. Revoking a MIDDLE link must fail every
+/// descendant (R.4.4), while an ANCESTOR of the revoked link — not reachable
+/// through it — must keep verifying. Test 1 proves this one hop up; this proves
+/// it is the lineage, not just the immediate parent, that is consulted, and that
+/// the cascade does not run upward.
+#[test]
+fn test1b_three_generation_cascade_stops_at_ancestors_not_descendants() {
+    let issuer = vouching_issuer();
+    let root = issue_root(&issuer, "root");
+    let mid = issue_child(&issuer, &root, "mid");
+    let leaf = issue_child(&issuer, &mid, "leaf");
+
+    assert!(issuer.verify_vaid(&root), "root verifies before revocation");
+    assert!(issuer.verify_vaid(&mid), "mid verifies before revocation");
+    assert!(issuer.verify_vaid(&leaf), "leaf verifies before revocation");
+
+    issuer.revoke(mid.vaid_id());
+
+    assert_eq!(
+        issuer.revocation_status(&leaf),
+        RevocationStatus::Revoked,
+        "a grandchild inherits a revoked middle link's revocation"
+    );
+    assert!(
+        !issuer.verify_vaid(&leaf),
+        "CASCADE: a grandchild of a revoked middle link must not verify"
+    );
+
+    assert_eq!(
+        issuer.revocation_status(&mid),
+        RevocationStatus::Revoked,
+        "the revoked link itself is Revoked"
+    );
+    assert!(!issuer.verify_vaid(&mid), "revoked link must not verify");
+
+    assert_eq!(
+        issuer.revocation_status(&root),
+        RevocationStatus::NotRevoked,
+        "an ancestor of the revoked link must still be NotRevoked"
+    );
+    assert!(
+        issuer.verify_vaid(&root),
+        "ancestor of a revoked descendant must still verify"
+    );
+}
+
 /// TEST 2 — RESTART TRUNCATION. With the lineage map cleared (process restart), a
 /// child whose parent can no longer be resolved is `Unavailable`, not `NotRevoked`.
 /// Incomplete assembly must never be mistaken for a rootless VAID (R.4.2). This is
@@ -200,6 +246,18 @@ fn cross_language_scenarios() {
             issuer.revocation_status(&child),
             RevocationStatus::NotRevoked
         );
+    }
+    // grandchild_middle_revoked: grandchild of a revoked middle link -> Revoked
+    // (R.4.4); the grandchild's own ancestor above the revoked link stays
+    // NotRevoked — the cascade runs down the lineage, never up it.
+    {
+        let issuer = vouching_issuer();
+        let root = issue_root(&issuer, "root");
+        let mid = issue_child(&issuer, &root, "mid");
+        let leaf = issue_child(&issuer, &mid, "leaf");
+        issuer.revoke(mid.vaid_id());
+        assert_eq!(issuer.revocation_status(&leaf), RevocationStatus::Revoked);
+        assert_eq!(issuer.revocation_status(&root), RevocationStatus::NotRevoked);
     }
     // child_parent_unresolvable: restart truncation -> Unavailable (R.4.2)
     {

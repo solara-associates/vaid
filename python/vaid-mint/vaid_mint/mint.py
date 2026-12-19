@@ -397,7 +397,10 @@ class MintService:
     def mint_child(
         self, seed: VaidSeed, parent: dict | None, pop: MintPop | None = None
     ) -> MintChildResponse:
-        """Attenuated delegation — mirror of the Rust ``mint_child``. All of
+        """Returns a :class:`MintChildResponse` — the document is ``.vaid``, NOT
+        the return value itself (unlike :meth:`mint_root`, which returns the
+        document directly; see :class:`MintChildResponse` for why the two
+        differ). Attenuated delegation — mirror of the Rust ``mint_child``. All of
         (parent present, same tenant, bound lineage, scope ⊆, caps ⊆, parent still
         live) are checked fail-closed BEFORE the PoP so a rejected delegation never
         burns a nonce. The child's expiry is clamped to the parent's at issuance and

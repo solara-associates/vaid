@@ -87,7 +87,7 @@ def build_unsigned_vaid_document(
     tenant_id: str,
     issued_at: str,
     expires_at: str,
-    public_key_der: list[int],
+    public_key_der: list[int],  # 32 raw Ed25519 bytes, NOT DER — see mint_types.VaidSeed.public_key_der
     parent_vaid: str | None,
     scope_boundary: list[dict],
     lineage_hash: str,

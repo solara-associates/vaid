@@ -3,6 +3,34 @@
 All notable changes to `vaid-mint` are documented here. This project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.0]
+
+### Changed — depends on `vaid-pop` 0.3
+
+`vaid-pop` 0.3.0 is published (RFC 9421 HTTP Message Signatures becomes the
+per-request scheme). This crate's workspace dependency already resolved to
+0.3.0 in-tree; **this release is what carries that requirement to crates.io.**
+Published `vaid-mint` 0.11.0 declares `vaid-pop ^0.2.1`, so any consumer
+resolving 0.11.0 beside vaid-pop 0.3.0 gets **two copies of the primitive** —
+and because `VaidId` and `TenantId` are defined in it, that is a compile error
+rather than a duplicate-dependency warning. `synthera` hit exactly that: 13
+`E0308`s in one crate.
+
+### Nothing in this crate's own behaviour changed
+
+No API change, no wire change, no vector change. `vaid-mint` uses
+`vaid_pop::vaid_pop` (JCS→SHA-256→Ed25519), `request_auth` and `ports`, all of
+which 0.3.0 leaves untouched — the new `rfc9421` module is additive and this
+crate does not import it. The frozen mint vectors are unchanged and still pass.
+
+### Why 0.12.0
+
+0.11.0 is published and immutable. Checked against the tag namespace before
+choosing, which is not optional here: `rust-vaid-mint-v0.12.0` does not exist
+and neither does the legacy bare `rust-v0.12.0` (the bare `rust-v*` tags stop
+at 0.6.0), so 0.12.0 is shadowed by nothing. npm `vaid-pop` 0.4.0 was rejected
+for precisely this reason — see `typescript/vaid-pop/CHANGELOG.md` 0.7.0.
+
 ## [0.11.0] — UNRELEASED
 
 Published as [GHSA-3664-9ghr-pjqc](https://github.com/solara-associates/vaid/security/advisories/GHSA-3664-9ghr-pjqc).

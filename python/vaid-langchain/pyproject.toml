@@ -31,7 +31,20 @@ classifiers = [
 # langchain-core is OPTIONAL: VaidAuth works with any httpx client standalone;
 # only `make_vaid_tool` needs it, and it is imported lazily.
 dependencies = [
-    "vaid-pop>=0.1.0,<0.3",
+    # Upper bound widened to <0.4 for vaid-pop 0.3.0 (RFC 9421).
+    #
+    # 0.3.0 is a BREAKING release of the per-request WIRE SCHEME, not of the
+    # Python API: `vaid_pop.vaid_pop` (JCS->SHA-256->Ed25519), `request_auth`
+    # and `ports` are untouched, and this package uses only those. The new
+    # `vaid_pop.rfc9421` module is additive and this package does not import
+    # it.
+    #
+    # Left at <0.3 this package could not be installed beside the leaf at all
+    # -- which is what it did: `pip install -e ../vaid-pop -e .` resolved
+    # ResolutionImpossible and took out four required CI checks. A version
+    # bound is a claim about compatibility, and the claim here is that the
+    # primitive is unchanged.
+    "vaid-pop>=0.1.0,<0.4",
     "httpx>=0.27",
 ]
 

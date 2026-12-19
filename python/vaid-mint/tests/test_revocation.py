@@ -100,6 +100,34 @@ def test1_bypass_revoking_parent_rejects_child():
     assert not issuer.verify_vaid(child), "BYPASS: a child of a revoked parent must not verify"
 
 
+def test1b_three_generation_cascade_stops_at_ancestors_not_descendants():
+    """Revoking a MIDDLE link must fail every descendant (R.4.4), while an
+    ancestor of the revoked link — not reachable through it — must keep
+    verifying. Proves the cascade is over the lineage, not just the immediate
+    parent, and that it runs down, never up."""
+    issuer = vouching_issuer()
+    root = issue_root(issuer)
+    mid = issue_child(issuer, root, "mid")
+    leaf = issue_child(issuer, mid, "leaf")
+
+    assert issuer.verify_vaid(root), "root verifies before revocation"
+    assert issuer.verify_vaid(mid), "mid verifies before revocation"
+    assert issuer.verify_vaid(leaf), "leaf verifies before revocation"
+
+    issuer.revoke(mid["vaid_id"])
+
+    assert issuer.revocation_status(leaf) is RevocationStatus.REVOKED
+    assert not issuer.verify_vaid(leaf), "CASCADE: a grandchild of a revoked middle link must not verify"
+
+    assert issuer.revocation_status(mid) is RevocationStatus.REVOKED
+    assert not issuer.verify_vaid(mid), "revoked link must not verify"
+
+    assert issuer.revocation_status(root) is RevocationStatus.NOT_REVOKED, (
+        "an ancestor of the revoked link must still be NotRevoked"
+    )
+    assert issuer.verify_vaid(root), "ancestor of a revoked descendant must still verify"
+
+
 def test2_restart_truncation_is_unavailable_not_notrevoked():
     """A cleared lineage map (restart) makes a child Unavailable, not NotRevoked."""
     issuer = ReferenceIssuer.ephemeral(1, "vaid.example")
@@ -164,6 +192,17 @@ def test_cross_language_scenarios():
     root = issue_root(issuer)
     child = issue_child(issuer, root)
     assert issuer.revocation_status(child) is RevocationStatus.NOT_REVOKED
+
+    # grandchild_middle_revoked: grandchild of a revoked middle link -> REVOKED
+    # (R.4.4); the ancestor above the revoked link stays NOT_REVOKED — the
+    # cascade runs down the lineage, never up it.
+    issuer = vouching_issuer()
+    root = issue_root(issuer)
+    mid = issue_child(issuer, root, "mid")
+    leaf = issue_child(issuer, mid, "leaf")
+    issuer.revoke(mid["vaid_id"])
+    assert issuer.revocation_status(leaf) is RevocationStatus.REVOKED
+    assert issuer.revocation_status(root) is RevocationStatus.NOT_REVOKED
 
     # child_parent_unresolvable: restart truncation -> UNAVAILABLE (R.4.2)
     issuer = vouching_issuer()

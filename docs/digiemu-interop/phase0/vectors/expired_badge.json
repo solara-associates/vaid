@@ -1,0 +1,50 @@
+{
+  "_comment": "A validly-signed root VAID presented after its own expires_at. The request's proof-of-possession signature itself still verifies (the holder key is fine); only the badge's own expiry fails, via the real Vaid::is_expired_at (document.rs:487-491) and verify_vaid_standing (verify.rs:341-...).",
+  "expected": {
+    "authority_assessment": "NOT_AUTHORISED",
+    "note": "VaidVerdict::Expired is a conclusive, non-ambiguous finding in VAID's own 11-state verdict -- exactly the kind of case NOT_AUTHORISED exists for, with reason 'expired'. NOT_AUTHORISED is proposed by Solara, to be agreed with DigiEmu.",
+    "reason": "expired",
+    "verification_outcome": "PASS"
+  },
+  "holder_public_key_hex": "ca77555577a0b58b5fabd2588eb77edf6b0d137b7e10fca47cd19a9191c1a262",
+  "kernel_public_key_hex": "5da38ce47929c921f823cfb1a640ddaa93de46b4c95fb93ee3de956fab678481",
+  "pop_signature_verifies": true,
+  "request": {
+    "payload": {
+      "bodySha256": "f33ea23b07c9235108874327c034adbd6f121126b7cd349bf888a3ae7a4831ba",
+      "clientNonce": "05050505050505050505050505050505",
+      "method": "POST",
+      "path": "/v1/synthetic/task",
+      "tenantId": "digiemu-phase0-synthetic",
+      "timestamp": "2026-11-03T14:00:00Z",
+      "vaidId": "fa883bf8-7670-4282-8b8f-2c8c7b0fba6d"
+    },
+    "signature_hex": "1c5695300219133777e35c51c1fee49c37d0c12f91d828cad274e220f75fab5cce748db87e9fac1204b2c3a3f02c8cc1173d0294cac2b744043fec2d0a793108"
+  },
+  "scenario": "expired-badge",
+  "vaid_document": {
+    "agent_class": "root-agent",
+    "capability_set": [
+      "execute"
+    ],
+    "expires_at": "2026-11-03T13:00:00Z",
+    "issued_at": "2026-11-03T12:00:00Z",
+    "kernel_key_thumbprint": "urn:ietf:params:oauth:jwk-thumbprint:sha-256:2mb4hJvXTCKXhtAtA1aPPjn7s7Yz9hiL60EXo5H3-cQ",
+    "kernel_signature_hex": "c8c3c42431d78c9879c6efdc737e17bb95d6882f7358b67a1cd2ec187d99c6241c4abfe8c028ded32d2d5b19ae20b19f21ffec1a155a11a185fe07c71654cf01",
+    "lineage_hash": "9a8a2a31ee474bd1fcb417dca3a0391ee6e4176521c1f032be3b53acf27998e2",
+    "parent_vaid": null,
+    "public_key_der_hex": "ca77555577a0b58b5fabd2588eb77edf6b0d137b7e10fca47cd19a9191c1a262",
+    "scope_boundary": [
+      {
+        "kind": "prefix",
+        "value": "digiemu.synthetic.task"
+      }
+    ],
+    "sig_version": 4,
+    "tenant_id": "digiemu-phase0-synthetic",
+    "trust_domain": "vaid.example",
+    "vaid_id": "fa883bf8-7670-4282-8b8f-2c8c7b0fba6d"
+  },
+  "vaid_verdict": "Expired",
+  "verified_at": "2026-11-03T14:00:00+00:00"
+}

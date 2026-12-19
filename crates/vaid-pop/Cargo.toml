@@ -10,7 +10,14 @@ name = "vaid-pop"
 # change to the PoP wire shape, and the frozen vectors are untouched).
 # 0.2.1 — that firewall named a fixed set of vectors; it now enumerates what ships.
 # Additive, same wire shape, same frozen vectors.
-version = "0.2.1"
+# 0.3.0 — RFC 9421 HTTP Message Signatures + RFC 9530 Content-Digest become THE
+#   per-request scheme (`rfc9421`), replacing the custom JCS→SHA-256→Ed25519
+#   request payload. BREAKING, and deliberately a version a consumer must opt
+#   into: the Rust API is additive, but the WIRE FORMAT a signer built on this
+#   crate produces is not, so a consumer left on a `^0.2` requirement must not
+#   be able to drift onto it. `vaid_pop::*` is retained unchanged for VAID
+#   minting and completion records, which are separate schemes.
+version = "0.3.0"
 edition = "2021"
 license = "Apache-2.0"
 authors = ["solara.associates"]
@@ -39,3 +46,4 @@ chrono = { workspace = true }
 uuid = { workspace = true }
 async-trait = { workspace = true }
 thiserror = { workspace = true }
+base64 = { workspace = true }
