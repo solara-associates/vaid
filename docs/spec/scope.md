@@ -307,6 +307,19 @@ be used should not cost a revocation lookup. Inserting it there changes no
 pre-existing verdict, because no document in any existing vector carries an
 unrecognised kind.
 
+This order is **per document**, not per request: a document's own
+`unknown_scope_kind` verdict is only reached once that same document's own
+signature and expiry have cleared, and it is never used to pre-empt a verdict
+a *different* document in the same lineage already reached. A chain verifier
+checking an ancestor's boundary therefore runs this check only after that
+ancestor's own authenticity is settled — never before, and never using one
+ancestor's unreadable boundary to decide another document's verdict. (The A2A
+extension, `docs/a2a/v1/extension.md` §5 steps 2a/3a, states this split
+explicitly: 2a for the leaf, immediately after its own authenticity and
+expiry; 3a for each chain document, immediately after that document's own
+authenticity is settled by step 3 — not as one pass over every document ahead
+of the chain's own integrity check.)
+
 The attenuation verdict is the same name on its own surface, and is distinct from
 `scope_escalation` for the reason above. Both sides of a hop are checked: an
 unreadable CHILD boundary cannot be shown to be within anything, and an unreadable
