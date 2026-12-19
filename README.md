@@ -32,7 +32,7 @@ fresh virtual environment, with nothing else installed:
 
 ```sh
 python3 -m venv venv && source venv/bin/activate
-pip install 'vaid-mint>=0.11,<0.12'
+pip install 'vaid-mint>=0.11,<0.13'
 ```
 
 ```python
@@ -162,7 +162,7 @@ through the `RevocationCheck` seam while still being perfectly authentic.
 Click the badge to run it in Colab with nothing installed, or locally in two lines:
 
 ```sh
-pip install 'vaid-mint>=0.11,<0.12'
+pip install 'vaid-mint>=0.11,<0.13'
 python examples/quickstart/quickstart.py
 ```
 
