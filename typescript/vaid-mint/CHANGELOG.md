@@ -11,6 +11,25 @@ the Rust crate is at 0.4.2, and that is correct rather than drift. Byte-identity
 between the three is asserted by the frozen conformance vectors, never by the
 version number.
 
+## [0.12.0]
+
+### Changed — depends on `vaid-pop` `^0.7.0`
+
+npm `vaid-pop` 0.7.0 is published. The in-tree range was corrected to `^0.7.0`
+when that version was chosen, but **published `vaid-mint` 0.11.0 still declares
+`^0.3.0`**, so a consumer installing it does not get the new leaf. This release
+is what carries the corrected range to the registry.
+
+No API change, no wire change, no vector change in this package.
+
+### Why 0.12.0
+
+0.11.0 is published. `npm-vaid-mint-v0.12.0` does not exist and neither does
+the legacy bare `npm-v0.12.0` (bare `npm-v*` stops at 0.6.0), so nothing
+shadows it. Matches the Rust crate's 0.12.0 on the same change, which is a
+coincidence of the number and not a guarantee — see the independent-versioning
+note at the top of this file.
+
 ## [0.11.0] — UNRELEASED
 
 Published as [GHSA-3664-9ghr-pjqc](https://github.com/solara-associates/vaid/security/advisories/GHSA-3664-9ghr-pjqc).

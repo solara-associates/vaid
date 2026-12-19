@@ -10,6 +10,40 @@ and the crate at 0.1.0, and that is correct rather than drift. Byte-identity
 between the implementations is asserted by the frozen conformance vectors, never by
 the version number.
 
+## [0.7.0]
+
+### Changed — depends on `vaid-pop` `^0.7.0`
+
+npm `vaid-pop` 0.7.0 is published. The in-tree range was corrected to `^0.7.0`
+already, but **published `vaid-client` 0.3.1 still declares `^0.3.0`**. This
+release carries the corrected range to the registry.
+
+No API change, no wire change, no vector change in this package.
+
+### Why 0.7.0 and not 0.4.0 — the same trap vaid-pop hit
+
+0.3.1 is published, so the obvious next minor is 0.4.0. **Every minor from
+0.4.0 to 0.6.0 is unusable**, for exactly the reason recorded in
+`typescript/vaid-pop/CHANGELOG.md`:
+
+| candidate | state |
+| :- | :- |
+| 0.4.0 | shadowed by legacy `npm-v0.4.0` (a vaid-mint release) |
+| 0.4.1 | shadowed by legacy `npm-v0.4.1` |
+| 0.5.0 | shadowed by legacy `npm-v0.5.0` |
+| 0.6.0 | shadowed by legacy `npm-v0.6.0` |
+| **0.7.0** | **free** |
+
+`scripts/verify-package-versions.mjs` lists `npm/vaid-client` among the
+packages whose legacy BARE tags resolve — because `npm-v0.3.0` genuinely was a
+joint vaid-pop/vaid-mint/vaid-client release and its tag message says so. So
+publishing at 0.4.0 would resolve this package's "release tag" to a commit that
+bumped vaid-mint, and registry parity would report *"TAGGED as released but is
+NOT on the registry — the release half-happened"*, permanently.
+
+Checked by reproducing the checker's own resolution over the real tag list
+before choosing, rather than by incrementing the minor and finding out.
+
 ## [0.3.1]
 
 No code changes. This release exists to publish once through npm trusted

@@ -1,0 +1,51 @@
+{
+  "_comment": "The VAID is revoked in InMemoryRevocationList (crates/vaid-mint/src/revocation.rs:219-222) BEFORE the action it signs a request for. A verifier consulting revocation at or after action_at sees RevocationStatus::Revoked and VaidVerdict::Revoked.",
+  "action_at": "2026-11-03T13:00:00+00:00",
+  "expected": {
+    "authority_assessment": "REVOKED",
+    "reason": null,
+    "verification_outcome": "PASS"
+  },
+  "holder_public_key_hex": "215e5a0c7722ab2f4b6a8ba6276016d866b14c05ebe558aedc5feb1216fd65a8",
+  "kernel_public_key_hex": "5da38ce47929c921f823cfb1a640ddaa93de46b4c95fb93ee3de956fab678481",
+  "pop_signature_verifies": true,
+  "request": {
+    "payload": {
+      "bodySha256": "f33ea23b07c9235108874327c034adbd6f121126b7cd349bf888a3ae7a4831ba",
+      "clientNonce": "07070707070707070707070707070707",
+      "method": "POST",
+      "path": "/v1/synthetic/task",
+      "tenantId": "digiemu-phase0-synthetic",
+      "timestamp": "2026-11-03T13:00:00Z",
+      "vaidId": "0d36b325-f6fd-4729-930e-e9f5891dae6c"
+    },
+    "signature_hex": "3c4aec8d06139a79b1162e8d59679c98b1e45da11f5a2ab3bdf15da1de7f5ca95ec60aa0da3bd74e00d6d2cbdba0ce9c0eecb40f3a5fccf651c007a336320500"
+  },
+  "revocation_status": "Revoked",
+  "revoked_at_relative_to_action": "before",
+  "scenario": "revoked-before-action",
+  "vaid_document": {
+    "agent_class": "root-agent",
+    "capability_set": [
+      "execute"
+    ],
+    "expires_at": "2026-11-04T12:00:00Z",
+    "issued_at": "2026-11-03T12:00:00Z",
+    "kernel_key_thumbprint": "urn:ietf:params:oauth:jwk-thumbprint:sha-256:2mb4hJvXTCKXhtAtA1aPPjn7s7Yz9hiL60EXo5H3-cQ",
+    "kernel_signature_hex": "b8643c6ae7e7e7f107f096354fcb99be6f3288a88bd29f51a0d6c040a4db119d9e6ef493e618ac8b885e813534dd7eaaa2bd4a1666199b7715d7079ef313d400",
+    "lineage_hash": "d642842ed5a5ece8df169f1f3f5b41053363e22a5949eb137012af793f0bbc4f",
+    "parent_vaid": null,
+    "public_key_der_hex": "215e5a0c7722ab2f4b6a8ba6276016d866b14c05ebe558aedc5feb1216fd65a8",
+    "scope_boundary": [
+      {
+        "kind": "prefix",
+        "value": "digiemu.synthetic.task"
+      }
+    ],
+    "sig_version": 4,
+    "tenant_id": "digiemu-phase0-synthetic",
+    "trust_domain": "vaid.example",
+    "vaid_id": "0d36b325-f6fd-4729-930e-e9f5891dae6c"
+  },
+  "vaid_verdict": "Revoked"
+}

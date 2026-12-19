@@ -6,6 +6,77 @@ here. This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0
 This package versions **independently** of `vaid-mint`; a shared version
 number between them is a coincidence, not a guarantee.
 
+## [0.3.0] — 2026-12-01
+
+**MINOR-BUT-BREAKING, deliberately, and the reason is the whole change.** Under
+0.x SemVer a minor bump is where a breaking change goes, and this one alters
+the artefact the package *produces*, not merely what it accepts: every issued
+token now carries `cnf`.
+
+A token with `cnf` is sender-constrained (RFC 7800 §3.1). A conforming audience
+that honours it will begin REQUIRING proof of possession from the presenter —
+so a holder that could previously hand the token on finds it refused, without
+having asked for anything to change. The claim is added unconditionally
+(`exchange.py`: *"an issued token with no `cnf` is a bearer token, and making it
+optional would mean the bridge's strongest property could be switched off by
+configuration without the audience being able to tell the difference"*), so
+there is no opt-in flag to hide behind either.
+
+That is exactly the reasoning applied to `vaid-pop` 0.3.0 for RFC 9421 one week
+earlier: anyone on `^0.2` would otherwise pick up a new wire format without
+opting in. `0.2.2` would have delivered this silently to every caller on
+`vaid-jwt-bridge>=0.2,<0.3`.
+
+
+### Added
+
+- **`cnf.jkt` (RFC 7800) on every issued token**, derived from the **leaf
+  VAID's verified `public_key_der`** — the holder's own BYO key, registered at
+  mint against a `MintPopPayload` proof of possession. The issued JWT is now
+  sender-constrained rather than bearer.
+
+  Until now every mitigation in profile §7 was a *lifetime* control — 5-minute
+  default TTL, `exp` bounded by the leaf, revocation re-checked per exchange,
+  nothing cached or re-served. Each bounds the window in which a stolen token
+  is useful; none binds the token to a holder, and that window is exactly the
+  window in which revocation does not apply.
+
+  No new request parameter, no new trust anchor, no new presenter-controlled
+  input, and no new dependency: the key is one the bridge has already verified
+  by the time §2 passes, and the thumbprint uses the `rfc8785` canonicalization
+  already in the package.
+
+- **Normative spec text**: `docs/jwt/v1/profile.md` §10, plus a §0 reference to
+  RFC 7800 and a §7 security note. Appended as §10 rather than inserted next to
+  §3 deliberately — renumbering §5–§9 would silently invalidate every `§n`
+  reference in this document and in `gateways.md`.
+
+### The two traps this had to avoid, both now pinned by tests
+
+- **Not `kernel_key_thumbprint`.** That field is on every VAID document, sits
+  next to the key you want, and is the *issuer's* signing key. A `cnf.jkt`
+  naming it is satisfied by every agent in the trust domain at once — not bound
+  at all, while looking bound, and green in any test that only asserts `cnf` is
+  present.
+- **Not the array form.** `public_key_der` is a JSON array of integers 0–255
+  (the name is historical and does not mean DER, `encoding.md` §E.4) while an
+  RFC 7638 JWK's key material is base64url (§E.16). The conversion is where
+  this fails silently: a well-formed thumbprint over the wrong bytes.
+
+`jkt` is the **bare** RFC 7800 §3.5 thumbprint, not the RFC 9278 URI form
+`kernel_key_thumbprint` returns.
+
+### Not adopted
+
+**RFC 9449 DPoP.** A DPoP proof does not cover the request body, and where
+these tokens front a decision endpoint the body *is* the action being
+authorized. Adopting `cnf` commits this profile to no part of DPoP — RFC 7800
+defines the claim; RFC 9449 is only one consumer of it.
+
+### Not released
+
+No version bump here: the release is the maintainer's call.
+
 ## [0.2.1] — UNRELEASED
 
 This release exists because of [GHSA-3664-9ghr-pjqc](https://github.com/solara-associates/vaid/security/advisories/GHSA-3664-9ghr-pjqc), the `vaid-mint` 0.11.0 delegation-depth fix.

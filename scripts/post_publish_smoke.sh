@@ -20,19 +20,41 @@
 #         signature (catches "published the wrong code").
 #   * Exits non-zero and prints exactly which package/vector failed on mismatch.
 #
-# Versions default to 0.1.0; override per package via env:
-#   VAID_POP_VER=0.1.1 ./scripts/post_publish_smoke.sh
+# Versions default to whatever is in the tree's own manifests (the version that
+# was just released, if run right after a publish); override per package/registry
+# via env, e.g. to smoke-test an older release deliberately:
+#   VAID_MINT_VER_PYPI=0.11.0 ./scripts/post_publish_smoke.sh
 #
+# vaid-pop has its own pin per registry (VAID_POP_VER_CRATES / VAID_POP_VER_PYPI)
+# because crates.io and PyPI version it independently by policy (release.yml);
+# one shared pin cannot name both and the script could never pass in one run.
 set -uo pipefail
-
-VAID_POP_VER="${VAID_POP_VER:-0.1.0}"
-VAID_CLIENT_VER="${VAID_CLIENT_VER:-0.1.0}"
-VAID_MINT_VER="${VAID_MINT_VER:-0.1.0}"
-VAID_LANGCHAIN_VER="${VAID_LANGCHAIN_VER:-0.1.0}"
 
 # Repo root (this script lives in <repo>/scripts). The frozen "truth" vectors are
 # read from here as DATA only — no repo source code is imported/compiled.
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+# Reads `version = "x.y.z"` from a Cargo.toml/pyproject.toml's [package]/[project]
+# table. Same shape this repo's other verify scripts already parse (see
+# verify-vector-freeze.mjs's sectionText/strField) kept here in bash since this
+# script has no Node/Python dependency of its own before the venvs it builds.
+manifest_version() {
+  sed -n 's/^version[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$1" | head -1
+}
+
+VAID_POP_VER_CRATES="${VAID_POP_VER_CRATES:-$(manifest_version "$REPO_ROOT/crates/vaid-pop/Cargo.toml")}"
+VAID_POP_VER_PYPI="${VAID_POP_VER_PYPI:-$(manifest_version "$REPO_ROOT/python/vaid-pop/pyproject.toml")}"
+VAID_CLIENT_VER="${VAID_CLIENT_VER:-$(manifest_version "$REPO_ROOT/crates/vaid-client/Cargo.toml")}"
+VAID_MINT_VER_CRATES="${VAID_MINT_VER_CRATES:-$(manifest_version "$REPO_ROOT/crates/vaid-mint/Cargo.toml")}"
+VAID_MINT_VER_PYPI="${VAID_MINT_VER_PYPI:-$(manifest_version "$REPO_ROOT/python/vaid-mint/pyproject.toml")}"
+VAID_LANGCHAIN_VER="${VAID_LANGCHAIN_VER:-$(manifest_version "$REPO_ROOT/python/vaid-langchain/pyproject.toml")}"
+
+for pair in "VAID_POP_VER_CRATES:$VAID_POP_VER_CRATES" "VAID_POP_VER_PYPI:$VAID_POP_VER_PYPI" \
+            "VAID_CLIENT_VER:$VAID_CLIENT_VER" "VAID_MINT_VER_CRATES:$VAID_MINT_VER_CRATES" \
+            "VAID_MINT_VER_PYPI:$VAID_MINT_VER_PYPI" "VAID_LANGCHAIN_VER:$VAID_LANGCHAIN_VER"; do
+  name="${pair%%:*}"; val="${pair#*:}"
+  [ -n "$val" ] || { echo "FATAL: could not resolve a version for $name (manifest unreadable or env override empty)"; exit 2; }
+done
 TRUTH_OPERATOR="$REPO_ROOT/crates/vaid-client/tests/vectors/operator_pop_v1.json"
 TRUTH_MINT="$REPO_ROOT/crates/vaid-mint/tests/vectors/mint_v1.json"
 TRUTH_PATHQUERY="$REPO_ROOT/crates/vaid-client/tests/vectors/pathquery_v1.json"
@@ -52,8 +74,8 @@ note_fail() { FAILURES+=("$1"); echo "  ✗ FAIL: $1"; }
 
 echo "=================================================================="
 echo " post-publish smoke test — registry artifacts vs frozen vectors"
-echo "   PyPI:      vaid-pop==$VAID_POP_VER  vaid-mint==$VAID_MINT_VER  vaid-langchain==$VAID_LANGCHAIN_VER"
-echo "   crates.io: vaid-pop==$VAID_POP_VER  vaid-client==$VAID_CLIENT_VER  vaid-mint==$VAID_MINT_VER"
+echo "   PyPI:      vaid-pop==$VAID_POP_VER_PYPI  vaid-mint==$VAID_MINT_VER_PYPI  vaid-langchain==$VAID_LANGCHAIN_VER"
+echo "   crates.io: vaid-pop==$VAID_POP_VER_CRATES  vaid-client==$VAID_CLIENT_VER  vaid-mint==$VAID_MINT_VER_CRATES"
 echo "   scratch dir: $WORK"
 echo "=================================================================="
 
@@ -67,8 +89,8 @@ else
   PY="$WORK/venv/bin/python"
   "$PIP" install --quiet --upgrade pip >/dev/null 2>&1
   if ! "$PIP" install --quiet \
-        "vaid-pop==$VAID_POP_VER" \
-        "vaid-mint==$VAID_MINT_VER" \
+        "vaid-pop==$VAID_POP_VER_PYPI" \
+        "vaid-mint==$VAID_MINT_VER_PYPI" \
         "vaid-langchain[langchain]==$VAID_LANGCHAIN_VER"; then
     note_fail "python:pip-install (are all three on PyPI at these versions?)"
   else
@@ -174,9 +196,9 @@ publish = false
 [workspace]
 
 [dependencies]
-vaid-pop = "=$VAID_POP_VER"
+vaid-pop = "=$VAID_POP_VER_CRATES"
 vaid-client = "=$VAID_CLIENT_VER"
-vaid-mint = "=$VAID_MINT_VER"
+vaid-mint = "=$VAID_MINT_VER_CRATES"
 serde_json = "1"
 ring = "0.17"
 chrono = { version = "0.4", features = ["serde"] }

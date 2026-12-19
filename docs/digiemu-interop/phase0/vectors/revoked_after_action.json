@@ -1,0 +1,52 @@
+{
+  "_comment": "The action is taken and signed WHILE the VAID is still clean; revocation is recorded strictly afterward. This is the ordering gap named in DIGIEMU-VAID-INT-001-v0.1.md Section 4/7: InMemoryRevocationList carries no timestamp on a revocation entry (revocation.rs:181-184, 219-222), so a verifier checking after revoked_at gets RevocationStatus::Revoked/VaidVerdict::Revoked REGARDLESS of whether the action it is being asked about happened before or after that revocation. VAID provides no mechanism to recover 'was this VAID revoked AT action_at' from this check alone.",
+  "action_at": "2026-11-03T13:00:00+00:00",
+  "expected": {
+    "authority_assessment": "INSUFFICIENT_EVIDENCE",
+    "note": "VAID records no revocation timestamp today, so this check cannot establish whether the revocation happened before or after the action -- a naive 'check revocation now' verifier would read VaidVerdict::Revoked as authority REVOKED, but that is not something the evidence settles here: authority was VALID at the moment the action was actually taken, and the current revocation seam has no way to recover that. This IS the gap Section 7's open question on independent revocation ordering is about, stated plainly rather than resolved.",
+    "reason": "revocation_order_unknown",
+    "verification_outcome": "PASS"
+  },
+  "holder_public_key_hex": "3f6354b8f3951724fb2d4d50a09e62477a041ae9ef7fde4516f407e5ba058ed0",
+  "kernel_public_key_hex": "5da38ce47929c921f823cfb1a640ddaa93de46b4c95fb93ee3de956fab678481",
+  "pop_signature_verifies_at_action_time": true,
+  "request": {
+    "payload": {
+      "bodySha256": "f33ea23b07c9235108874327c034adbd6f121126b7cd349bf888a3ae7a4831ba",
+      "clientNonce": "08080808080808080808080808080808",
+      "method": "POST",
+      "path": "/v1/synthetic/task",
+      "tenantId": "digiemu-phase0-synthetic",
+      "timestamp": "2026-11-03T13:00:00Z",
+      "vaidId": "688cddc6-f341-4830-9736-27e24fc511d7"
+    },
+    "signature_hex": "6b78401285124c866777aba9123e34c0b25afcfa5c756f747127d3b8a48d7dfcffa224e417a8a0cd4aa60b9df39fa65132b2a5801ab1fbffbd3632a01070e80a"
+  },
+  "revocation_status_if_checked_after_revoked_at": "Revoked",
+  "revoked_at": "2026-11-03T14:00:00+00:00",
+  "scenario": "revoked-after-action",
+  "vaid_document": {
+    "agent_class": "root-agent",
+    "capability_set": [
+      "execute"
+    ],
+    "expires_at": "2026-11-04T12:00:00Z",
+    "issued_at": "2026-11-03T12:00:00Z",
+    "kernel_key_thumbprint": "urn:ietf:params:oauth:jwk-thumbprint:sha-256:2mb4hJvXTCKXhtAtA1aPPjn7s7Yz9hiL60EXo5H3-cQ",
+    "kernel_signature_hex": "0dba12a3e86451e3d8e96a21c1cbefb1e7f995ee5f06bacbc70fcbf4df355e666789800f1d309fcf342a416a2ebbbd7486c02c8034cb3b96b861b6c121a34e00",
+    "lineage_hash": "b0fa7b0da79021b0a38006eb1d391b4d162f190e83955749323c82a9d1cb6c81",
+    "parent_vaid": null,
+    "public_key_der_hex": "3f6354b8f3951724fb2d4d50a09e62477a041ae9ef7fde4516f407e5ba058ed0",
+    "scope_boundary": [
+      {
+        "kind": "prefix",
+        "value": "digiemu.synthetic.task"
+      }
+    ],
+    "sig_version": 4,
+    "tenant_id": "digiemu-phase0-synthetic",
+    "trust_domain": "vaid.example",
+    "vaid_id": "688cddc6-f341-4830-9736-27e24fc511d7"
+  },
+  "vaid_verdict_if_checked_after_revoked_at": "Revoked"
+}

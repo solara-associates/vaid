@@ -1,0 +1,60 @@
+{
+  "_comment": "A request originally signed over one body, then re-presented with a different body (and therefore a different body_sha256) but the SAME detached signature. verify_signed_payload (crates/vaid-pop/src/vaid_pop.rs:42-53) recomputes the JCS/SHA-256 digest of the payload AS PRESENTED and the Ed25519 check fails. The VAID document itself is untouched and authentic -- the defect is in the request, not the badge.",
+  "expected": {
+    "authority_assessment": "INSUFFICIENT_EVIDENCE",
+    "reason": null,
+    "verification_outcome": "FAIL"
+  },
+  "holder_public_key_hex": "79a63c56af9688dc0a2d8056253a7d14ece756d8db2e4281c435b470bba8596f",
+  "kernel_public_key_hex": "5da38ce47929c921f823cfb1a640ddaa93de46b4c95fb93ee3de956fab678481",
+  "original_request": {
+    "payload": {
+      "bodySha256": "4bdea6921ddc14d8cd8874de6df1c347ca04fe7bf3b6b90541ac61571893f7e5",
+      "clientNonce": "06060606060606060606060606060606",
+      "method": "POST",
+      "path": "/v1/synthetic/task",
+      "tenantId": "digiemu-phase0-synthetic",
+      "timestamp": "2026-11-03T12:10:00Z",
+      "vaidId": "85dc3d17-560f-4572-88ac-2c217631c91c"
+    },
+    "signature_hex": "f642d5b329f8d7e2d2c8c3f4f4c78e5ad19692a9454da59bc5f7ba1a93aedae8b326bc8b71a9381cf7e71653358ba74782330a245389ff90d2666768cfd35e02"
+  },
+  "pop_signature_verifies": false,
+  "presented_request": {
+    "payload": {
+      "bodySha256": "0fc01d752374c861abf991f022ff9545a5e9ad383050a2a85685f729b7d8968d",
+      "clientNonce": "06060606060606060606060606060606",
+      "method": "POST",
+      "path": "/v1/synthetic/task",
+      "tenantId": "digiemu-phase0-synthetic",
+      "timestamp": "2026-11-03T12:10:00Z",
+      "vaidId": "85dc3d17-560f-4572-88ac-2c217631c91c"
+    },
+    "signature_hex": "f642d5b329f8d7e2d2c8c3f4f4c78e5ad19692a9454da59bc5f7ba1a93aedae8b326bc8b71a9381cf7e71653358ba74782330a245389ff90d2666768cfd35e02"
+  },
+  "scenario": "tampered-request",
+  "vaid_document": {
+    "agent_class": "root-agent",
+    "capability_set": [
+      "execute"
+    ],
+    "expires_at": "2026-11-04T12:00:00Z",
+    "issued_at": "2026-11-03T12:00:00Z",
+    "kernel_key_thumbprint": "urn:ietf:params:oauth:jwk-thumbprint:sha-256:2mb4hJvXTCKXhtAtA1aPPjn7s7Yz9hiL60EXo5H3-cQ",
+    "kernel_signature_hex": "94df117211be217db2172263733f91fff67b8cfe4ece7582b6d6b1196bf8636bd0f7ffca20e1253f0e5f1ecb5d8787cf7c75c9a1b6ca5f6f1c643e1970179706",
+    "lineage_hash": "e5b9f1731aa0154ba1a6b02b6e83167a09b598f5a596cf0a31061bbdc43fae10",
+    "parent_vaid": null,
+    "public_key_der_hex": "79a63c56af9688dc0a2d8056253a7d14ece756d8db2e4281c435b470bba8596f",
+    "scope_boundary": [
+      {
+        "kind": "prefix",
+        "value": "digiemu.synthetic.task"
+      }
+    ],
+    "sig_version": 4,
+    "tenant_id": "digiemu-phase0-synthetic",
+    "trust_domain": "vaid.example",
+    "vaid_id": "85dc3d17-560f-4572-88ac-2c217631c91c"
+  },
+  "vaid_verdict": "Valid"
+}

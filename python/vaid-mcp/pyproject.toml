@@ -28,8 +28,33 @@ classifiers = [
 # SYNTHERA or any Solara-internal service: this verifies the published open-source
 # standard only, against whatever key the caller supplies.
 dependencies = [
-    "vaid-mint>=0.11.0,<0.12",
-    "vaid-pop>=0.2.0,<0.3",
+    # Upper bound widened to <0.13 for vaid-mint 0.12.0.
+    #
+    # vaid-mint 0.12.0 changes NOTHING in its own behaviour -- no API, no wire
+    # format, no vector. Its only change is that its own `vaid-pop` bound
+    # admits 0.3.x, which it has to because vaid-pop 0.3.0 is published and
+    # the old `<0.3` cap made the two uninstallable together.
+    #
+    # Left at <0.12 this package cannot be installed beside the vaid-mint in
+    # this tree at all: the integration-firewall CI job installs vaid-mint
+    # FROM THE TREE, and `pip install ./python/vaid-mint ./python/vaid-a2a`
+    # resolves ResolutionImpossible. A cap at the next minor means every minor
+    # bump of a mid-graph package is a change to every dependent.
+    "vaid-mint>=0.11.0,<0.13",
+    # Upper bound widened to <0.4 for vaid-pop 0.3.0 (RFC 9421).
+    #
+    # 0.3.0 is a BREAKING release of the per-request WIRE SCHEME, not of the
+    # Python API: `vaid_pop.vaid_pop` (JCS->SHA-256->Ed25519), `request_auth`
+    # and `ports` are untouched, and this package uses only those. The new
+    # `vaid_pop.rfc9421` module is additive and this package does not import
+    # it.
+    #
+    # Left at <0.3 this package could not be installed beside the leaf at all
+    # -- which is what it did: `pip install -e ../vaid-pop -e .` resolved
+    # ResolutionImpossible and took out four required CI checks. A version
+    # bound is a claim about compatibility, and the claim here is that the
+    # primitive is unchanged.
+    "vaid-pop>=0.2.0,<0.4",
     "cryptography>=42.0",
     "mcp>=1.2.0,<2",
 ]

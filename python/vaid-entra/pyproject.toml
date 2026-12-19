@@ -1,0 +1,68 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "vaid-entra"
+version = "0.1.0"
+description = "Microsoft Entra ID adapter for the VAID standard: mint a root VAID over a verified Entra OIDC ID token (inbound), and exchange a verified VAID chain for a real Entra access token via Workload Identity Federation (outbound)."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+authors = [
+    # Two entries by design: PEP 621 routes any entry that has an email
+    # entirely into Author-email, leaving the core Author field empty (PyPI
+    # then renders "Author: None"). The name-only entry populates Author;
+    # the second preserves the existing Author-email verbatim.
+    { name = "solara.associates" },
+    { name = "solara.associates", email = "info@solara.associates" },
+]
+keywords = ["vaid", "entra", "azure-ad", "oidc", "workload-identity-federation", "agent-identity", "delegation"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "License :: OSI Approved :: Apache Software License",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+]
+# vaid-mint supplies minting, PoP verification and the VAID document/signature
+# primitives; vaid-jwt-bridge supplies the chain-verify-then-issue bridge this
+# package's outbound direction wraps. Neither is reimplemented here.
+#
+# PyJWT[crypto] verifies the Entra OIDC ID token's signature against a
+# caller-supplied JWKS (RS256) and does the standard exp/nbf/iat/aud/iss
+# checks (inbound door) - this package fetches/caches no JWKS itself and
+# makes no network call of its own; the JWKS document is supplied by the
+# caller, exactly as vaid-spiffe's trust_bundle is.
+dependencies = [
+    "vaid-mint>=0.11.0,<0.13",
+    "vaid-jwt-bridge>=0.3.0,<0.4",
+    "PyJWT[crypto]>=2.8,<3",
+]
+
+[project.scripts]
+# The packaged firewall: an external consumer who installed ONLY the wheel can
+# run `vaid-entra-conformance` to prove both doors run end to end and fail
+# closed. See vaid_entra/conformance.py's docstring.
+vaid-entra-conformance = "vaid_entra.conformance:main"
+
+[project.optional-dependencies]
+test = [
+    "pytest>=8.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/solara-associates/vaid"
+Repository = "https://github.com/solara-associates/vaid"
+Source = "https://github.com/solara-associates/vaid/tree/main/python/vaid-entra"
+Issues = "https://github.com/solara-associates/vaid/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["vaid_entra"]
+
+[tool.hatch.build.targets.sdist]
+include = ["vaid_entra", "tests", "examples", "README.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
