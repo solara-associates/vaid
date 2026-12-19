@@ -47,7 +47,32 @@ No app roles or scopes need to be added beneath it - requesting
 to get a real, correctly-shaped app-only access token back; that default is
 exactly what `run.sh` requests unless `ENTRA_TOKEN_SCOPE` overrides it.
 
-## 5. Env vars the inbound leg reads
+## 5. Set the app to issue v2.0 access tokens (required - do not skip)
+
+`vaid_entra.entra_token` validates the **v2.0** issuer form
+(`https://login.microsoftonline.com/{tenant-id}/v2.0` - see the package
+README's "Scope" and `entra_token.py`'s own docstring; this is this
+package's documented, deliberate contract, not something to change per
+tenant). Without this step, Entra's `/oauth2/v2.0/token` endpoint still
+issues a **v1.0-shaped** app-only token for a client-credentials request
+against your own exposed API - same endpoint, different token: `iss`
+`https://sts.windows.net/{tenant-id}/` and `aud` `api://{client-id}` - and
+the inbound leg fails closed with `Entra ID token did not verify: Invalid
+issuer` (confirmed live, session s1141). The access-token *version* is
+controlled by the app's own manifest, not by which token endpoint you call.
+
+App registration -> **Manifest** -> find `"accessTokenAcceptedVersion"` ->
+change its value from `null` to `2` -> **Save**.
+
+This is the one Entra-side setting this proof depends on beyond the
+defaults; every other step above already produces what the harness expects.
+With it set, the same client-credentials request instead returns a real
+v2.0 token: `iss` `https://login.microsoftonline.com/{tenant-id}/v2.0` and
+`aud` the bare client ID (v2.0 tokens drop the `api://` prefix from `aud`,
+even though the Application ID URI itself still has it) - both match what
+`live_entra_proof.py` already checks for, unchanged.
+
+## 6. Env vars the inbound leg reads
 
 | Variable | Value |
 | --- | --- |
@@ -66,7 +91,7 @@ That's it for inbound - `./run.sh` runs the rest.
 ## Outbound (only once a public bridge issuer exists - see README.md "What
 ## outbound needs")
 
-## 6. Mint the fixed proof identity
+## 7. Mint the fixed proof identity
 
 From this directory:
 
@@ -78,7 +103,7 @@ python live_entra_proof.py --mint-fixed-identity
 package's own README "Conformance" section for the same install shape).
 It prints a `vaid_id` - copy it exactly.
 
-## 7. Add a federated identity credential
+## 8. Add a federated identity credential
 
 App registration -> **Certificates & secrets** -> **Federated credentials**
 -> **Add credential** -> scenario **Other issuer**.
@@ -86,19 +111,19 @@ App registration -> **Certificates & secrets** -> **Federated credentials**
 | Field | Value |
 | --- | --- |
 | Issuer | the public bridge deployment's `https://` issuer URL |
-| Subject identifier | the exact `vaid_id` step 6 printed |
+| Subject identifier | the exact `vaid_id` step 7 printed |
 | Name | any name, e.g. `vaid-entra-proof-outbound` |
 | Audience | leave the default (`api://AzureADTokenExchange`) |
 
-## 8. Env vars the outbound leg additionally reads
+## 9. Env vars the outbound leg additionally reads
 
 | Variable | Value |
 | --- | --- |
-| `BRIDGE_ISSUER_URL` | the same issuer URL registered in step 7 |
+| `BRIDGE_ISSUER_URL` | the same issuer URL registered in step 8 |
 | `BRIDGE_SIGNING_KEY_PEM` | the bridge deployment's own signing key, PEM-encoded (the same key its `/.well-known/jwks.json` serves the public half of) |
 
 Reference `BRIDGE_SIGNING_KEY_PEM`'s value by its Secret Manager name when
 writing down how it reaches this harness - never paste the key itself into
 a command, a script, or this file.
 
-With all of steps 1-8 done, `./run.sh` runs both legs.
+With all of steps 1-9 done, `./run.sh` runs both legs.

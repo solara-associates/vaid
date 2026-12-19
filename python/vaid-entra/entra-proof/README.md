@@ -70,6 +70,16 @@ way a user-context ID token would. `run.sh` fetches one this way whenever
 `ENTRA_ID_TOKEN` is not already set; set `ENTRA_ID_TOKEN` directly if you
 already have a token from a different flow.
 
+**This requires the App Registration's manifest to have
+`accessTokenAcceptedVersion: 2`** (SETUP.md step 5). That endpoint issues a
+v1.0-shaped token by default regardless of which flow or endpoint requests
+it - `iss` `https://sts.windows.net/{tenant-id}/`, `aud` `api://{client-id}`
+- which `verify_entra_token`'s v2.0 `expected_issuer` refuses (confirmed
+live, session s1141: `Entra ID token did not verify: Invalid issuer`). The
+manifest setting is the fix, not the verifier - `expected_issuer` staying
+v2.0-only is this package's documented contract (see "Scope" above), not a
+per-proof choice.
+
 ## Why a fixed identity (outbound leg only)
 
 Entra federated-identity credentials match their `subject` field as an
