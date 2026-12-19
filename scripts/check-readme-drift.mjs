@@ -79,6 +79,14 @@ const ALLOW = [
     contains: 'the reference request signer, in Rust and TypeScript',
     why: "Correct as a subset. `vaid-client` genuinely exists in two languages: Python's request signer lives inside `vaid-pop` rather than in a separate package. The sentence immediately says so, and completing the list here would make it FALSE — there is no Python vaid-client to install. This is the case the check must not force.",
   },
+  {
+    contains: 'against the `vaid-a2a` 0.1.1 vector set',
+    why: 'A historical fact about which published vaid-a2a release the Agent Passport System conformance run and the GHSA-hfjh-v2x2-r58v report were checked against, not a claim about the current version.',
+  },
+  {
+    contains: 'conformance vector set twice (0.1.1, then',
+    why: "A historical fact about which two published vaid-a2a releases argentum-core's reproduction ran against (0.1.1, then main/0.2.0), not a claim about the current version.",
+  },
 ];
 
 // ── sets, derived ────────────────────────────────────────────────────────────
