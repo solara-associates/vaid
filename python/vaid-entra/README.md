@@ -59,14 +59,20 @@ deployment's `issuer` URL (the bridge's own `https://` issuer) and the
 `subject` to check the bridge JWT's `sub` against. This is an IAM-shaped
 action in an Entra tenant that no package should do unprompted.
 
+## Live proof against a real Entra tenant
+
+`entra-proof/` (not shipped in the wheel) mirrors
+`vaid-spiffe/spire-proof/`: it proves both doors against a real Entra
+tenant instead of the throwaway RSA "tenant" `vaid_entra.conformance`
+generates. The inbound leg runs today from a free throwaway tenant - see
+`entra-proof/SETUP.md`. The outbound leg's harness is fully built but needs
+a publicly reachable `vaid_jwt_bridge` deployment to run against - see
+`entra-proof/README.md` "What outbound needs".
+
 ## Not yet built
 
 - Multi-tenant (`common`/`organizations`) issuer validation.
 - User-context (on-behalf-of) outbound tokens.
-- A packaged `entra-proof/` live proof against a real Entra tenant (mirrors
-  `vaid-spiffe/spire-proof/`) - needs an Entra tenant admin to create a
-  throwaway App Registration and federated identity credential first; see
-  `DESIGN-s1026.md` S3 step 6.
 
 ## Conformance
 

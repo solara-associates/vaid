@@ -14,3 +14,8 @@ Initial release - the Microsoft Entra ID adapter for the VAID standard
   for a genuine Entra access token via Workload Identity Federation, wrapping
   `vaid_jwt_bridge.exchange()` unmodified.
 - Packaged conformance check (`vaid-entra-conformance`).
+- `entra-proof/` (session s1141, not shipped in the wheel): a live proof
+  against a real Entra tenant, mirroring `vaid-spiffe/spire-proof/`. The
+  inbound leg runs today; the outbound leg's harness is built and runs once
+  a publicly reachable `vaid_jwt_bridge` deployment exists (see
+  `entra-proof/README.md`).

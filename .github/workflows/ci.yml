@@ -98,6 +98,23 @@ jobs:
       # tests simply do not run.
       - name: pytest conformance suite (vaid-pop + vaid-mint + vaid-langchain + vaid-a2a + vaid-adk + vaid-jwt-bridge + vaid-mcp)
         run: python -m pytest python/vaid-pop python/vaid-mint python/vaid-langchain python/vaid-a2a python/vaid-adk python/vaid-jwt-bridge python/vaid-mcp
+      # vaid-entra is NOT installed/run in the combined steps above: every
+      # tests/ directory above is a bare "tests" package with its own
+      # conftest.py and no __init__.py, so Python's import cache registers
+      # whichever one pytest loads first under the single name "conftest" -
+      # adding vaid-entra's to that same process made vaid-mint's own
+      # `from conftest import ...` resolve to vaid-entra's conftest.py
+      # instead (confirmed empirically: 611 passed without it, the same
+      # command errors with ImportError once it is added). A fresh process
+      # avoids the collision entirely; this package's tests (and the
+      # packaged conformance firewall a consumer runs post-install) were
+      # otherwise never exercised in CI at all (session s1141).
+      - name: Install vaid-entra (local tree) + test deps
+        run: python -m pip install "./python/vaid-entra[test]"
+      - name: pytest conformance suite (vaid-entra)
+        run: python -m pytest python/vaid-entra
+      - name: vaid-entra packaged conformance firewall (vaid-entra-conformance)
+        run: vaid-entra-conformance
 
   supply-chain:
     name: Supply chain (cargo-audit + pip-audit + npm audit + SBOM)
