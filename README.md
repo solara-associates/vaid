@@ -491,6 +491,7 @@ The cross-language set:
 | `verdict_v1.json` | the negative path — which failure, not just that one occurred |
 | `pathquery_v1.json` | path-with-query canonicalization |
 | `completion_v1.json` | completion records |
+| `budget_v1.json` | quantitative budget caveats (cost, tokens, calls, wall-clock) as a scope kind, and fan-out across multiple children at a parent's exact limit |
 
 Every vector above `verdict_v1.json` pins a success, and `chain_expiry_v1.json`
 carries its own positive controls for the same reason. That leaves a gap those
