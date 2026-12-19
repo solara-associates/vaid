@@ -306,6 +306,48 @@ interop pack. Shrike Security maintains it; this repository does not. See
 [`docs/conformance/README.md`](docs/conformance/README.md) for how an independent
 verifier is expected to exercise the shared vectors.
 
+**Who else has independently checked this.** Each entry below says exactly what was
+run and how independent the result actually is — a reproduction of this repository's
+own reference verifier is recorded as that, not as a second implementation agreeing.
+
+- **Security review — Tymofii Pidlisnyi** (Agent Passport System, GitHub `aeoess`).
+  Reported [GHSA-hfjh-v2x2-r58v](https://github.com/solara-associates/vaid/security/advisories/GHSA-hfjh-v2x2-r58v),
+  the trust-domain binding gap fixed across `vaid-a2a`, `vaid-adk` and
+  `vaid-jwt-bridge` (credited in each package's `CHANGELOG.md`). Separately ran the
+  Agent Passport System conformance suite against the `vaid-a2a` 0.1.1 vector set:
+  12/12 agreement, but scoped to `sig_version` 3 only (vectors 01–12; does not cover
+  `sig_version` 4 or vectors 13–18), and only partially independent — vectors 01–06
+  were checked with a clean-room verifier written from the spec alone, while 07–12
+  came from Agent Passport System's own proposed vectors, so results on those are the
+  author's own run, not an independent check of them. Full detail and the scope/
+  independence caveats: [`docs/a2a/v1/vectors/README.md`](docs/a2a/v1/vectors/README.md).
+
+- **Reproduction — argentum-core** (GitHub `giskard09`). Ran the `vaid-a2a`
+  conformance vector set twice (0.1.1, then `main`/0.2.0): 12/12, then 14/14, all
+  verdicts and error codes matching. By the author's own clarification, both runs
+  exercised `vaid-a2a`'s reference verifier itself — argentum-core has no VAID
+  verifier of its own — so this is a reproduction of the reference verifier's
+  results, not a second, independent implementation reaching the same answer.
+  Reported at [a2aproject/A2A#2028](https://github.com/a2aproject/A2A/issues/2028).
+
+- **Independent vector suite — Tenuo.** See "Verified by others" above: VAID's own
+  run against Tenuo's AAT JWS test vectors agreed on every vector expressible in
+  VAID's model, zero disagreements, recorded in Tenuo's own interop table
+  ([tenuo-ai/tenuo#1021](https://github.com/tenuo-ai/tenuo/pull/1021)).
+
+- **Independent clean-room implementation — Shrike Security (`vaid-go`).** See "Go."
+  above.
+
+- **DigiEmu (execution-evidence capture), reviewer Bruno Baumgartner — Phase 0 only,
+  not yet an independent result.** A joint exploration of pairing VAID identity and
+  delegation with DigiEmu's execution-evidence capture. Phase 0 — the historical
+  record in [`docs/digiemu-interop/phase0/`](docs/digiemu-interop/phase0/) — jointly
+  concluded; later phases are in progress (a meeting took place 11 December 2026, per
+  Bruno Baumgartner's confirmation). Phase 0's proposed outcome values are
+  VAID-generated and reviewed by Bruno Baumgartner, not DigiEmu-independent findings:
+  DigiEmu has not run these vectors against its own evidence-capture system, and
+  nothing here claims DigiEmu's product does anything with VAID today.
+
 **Authenticity** — `verify_vaid_authenticity` answers *was this genuinely issued
 under this key, and is it internally consistent*: the signature-scheme version, the
 Ed25519 signature over the canonical document, and the consistency of
