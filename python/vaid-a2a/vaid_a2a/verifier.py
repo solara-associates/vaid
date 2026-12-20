@@ -468,7 +468,8 @@ def verify_a2a_message(
     if is_expired_at(leaf, now):
         return _deny(VerifyCode.EXPIRED, "leaf VAID has passed its own expires_at")
 
-    # ── Step 2a: every presented boundary is one this verifier can read ──
+    # ── Step 2a: every scope_boundary entry on the LEAF is one this verifier
+    # can read ──
     #
     # ADR-0009 S.10. A `scope_boundary` entry carries a `kind`, and an entry
     # whose kind this verifier does not recognise refuses the WHOLE boundary
@@ -484,27 +485,34 @@ def verify_a2a_message(
     # a lookup. Two copies of that ordering is how the extension and the
     # library come to disagree about which denial a caller sees.
     #
-    # It is placed BEFORE the chain steps, and over the presented ancestors as
-    # well as the leaf, for two reasons that the chain check cannot cover.
-    # Attenuation refuses an unreadable boundary on either side, but it only
-    # runs where there IS a parent, so a ROOT leaf carrying an unknown kind
-    # would otherwise reach step 5 unchecked and, when `requested_action` is
-    # None, be ALLOWED. And where attenuation does refuse it, it reports
-    # `not_attenuated`, which names the wrong fault: the boundary was never
-    # read, so nothing was shown about whether it attenuates.
-    for doc in (leaf, *chain_raw):
-        boundary = doc.get("scope_boundary")
-        if not isinstance(boundary, list) or not boundary_is_evaluable(boundary):
-            return _deny(
-                VerifyCode.UNKNOWN_SCOPE_KIND,
-                f"document {doc.get('vaid_id')!r} carries a scope_boundary entry "
-                "of a kind this verifier does not recognise: refused rather than "
-                "evaluated from the entries it could read, because an "
-                "unrecognised kind can only narrow the authority granted",
-            )
+    # Scoped to the LEAF alone, for the same reason step 1 is: this step MUST
+    # reach its own verdict about the leaf's boundary without being pre-empted
+    # by a defect discovered in a chain document under step 3. The identical
+    # check over each ancestor is step 3a below, run inside the per-ancestor
+    # loop so it settles only once that SAME ancestor's own authenticity has
+    # settled -- never as one pass over the whole chain taken ahead of, or
+    # instead of, that per-ancestor check.
+    #
+    # This function used to check every presented document's boundary -- leaf
+    # and every /vaidChain document together -- in this one pass, before step
+    # 3 had authenticated a single ancestor. That contradicted extension.md
+    # §5 3a and scope.md S.10, which this repo had already documented (#177,
+    # `dacf9e1`): a bad-ancestor-signature-plus-unknown-scope-kind input would
+    # return `unknown_scope_kind` here instead of `inauthentic`. @aeoess's
+    # #177 follow-up surfaced the gap; vector 20 is the ordering-trap case
+    # that catches it, the same shape vector 18 catches for step 1 against
+    # step 3.
+    boundary = leaf.get("scope_boundary")
+    if not isinstance(boundary, list) or not boundary_is_evaluable(boundary):
+        return _deny(
+            VerifyCode.UNKNOWN_SCOPE_KIND,
+            f"document {leaf.get('vaid_id')!r} carries a scope_boundary entry "
+            "of a kind this verifier does not recognise: refused rather than "
+            "evaluated from the entries it could read, because an "
+            "unrecognised kind can only narrow the authority granted",
+        )
 
-    # ── Steps 3 and 4: chain integrity back to a trusted root, and per-hop
-    # attenuation (scope, capabilities, tenant, expiry) ──
+    # ── Step 3: chain integrity back to a trusted root ──
     #
     # Each presented chain document's own trust-domain binding is checked
     # first, over /vaidChain only (the leaf was already settled in step 1),
@@ -528,6 +536,74 @@ def verify_a2a_message(
             )
 
     bundle = PresentedBundle(chain_raw)
+
+    # ── Step 3a: every ancestor's own scope_boundary is one this verifier can
+    # read, checked per ancestor, immediately after THAT ancestor's own
+    # authenticity settles ──
+    #
+    # "Ancestor" means a document in the leaf's assembled lineage -- reached
+    # by walking signed `parent_vaid` links from the leaf -- never a document
+    # merely occupying a position in `/vaidChain` (spec §4, §5 3a). A
+    # presented document outside that lineage is not examined here.
+    #
+    # Authenticity is checked directly, per ancestor, rather than deferred to
+    # verify_chain_at below: that call authenticates every presented document
+    # as one batch and returns a single verdict for the whole chain, so it
+    # cannot expose "this ancestor's signature failed" separately from "this
+    # ancestor's scope_boundary is unreadable" for the SAME ancestor -- the
+    # exact distinction vector 20's ordering trap requires. verify_chain_at
+    # re-authenticates these same ancestors when it runs next; that is
+    # redundant, never incorrect, since authenticity checking has no side
+    # effect and the two calls always agree.
+    #
+    # An incomplete or cyclic presentation (assemble_lineage returns None) is
+    # left entirely to verify_chain_at's own UNVERIFIABLE verdict below: 3a
+    # never runs over a lineage that could not be assembled, because there is
+    # no settled set of ancestors yet to run it over.
+    lineage_ids = assemble_lineage(leaf, bundle)
+    if lineage_ids is not None:
+        for ancestor_id in lineage_ids[:-1]:  # root..parent; [-1] is the leaf itself
+            ancestor = bundle.get(ancestor_id)
+            if ancestor is None:
+                break  # unresolved -- verify_chain_at's own walk reports UNVERIFIABLE
+            ancestor_thumbprint = ancestor.get("kernel_key_thumbprint")
+            ancestor_key = (
+                keys.resolve_key(ancestor_thumbprint)
+                if isinstance(ancestor_thumbprint, str)
+                else None
+            )
+            if ancestor_key is None:
+                # Mirrors chain.py's own authenticate() closure: an
+                # unaccepted issuer is not a degraded issuer, it is somebody
+                # else -- INAUTHENTIC for a chain hop, never ISSUER_MISMATCH
+                # (reserved above for a bound-but-wrong-domain key).
+                return _deny(
+                    VerifyCode.INAUTHENTIC,
+                    f"ancestor {ancestor_id!r} has no trusted kernel key for "
+                    f"thumbprint {ancestor_thumbprint!r}",
+                )
+            authenticity = verify_vaid_authenticity_graded(ancestor_key, ancestor)
+            if authenticity is not VaidVerdict.VALID:
+                code = _AUTHENTICITY_VERDICT_TO_CODE.get(authenticity, VerifyCode.INAUTHENTIC)
+                return _deny(
+                    code,
+                    f"ancestor {ancestor_id!r} authenticity check failed: "
+                    f"{authenticity.code}",
+                )
+            ancestor_boundary = ancestor.get("scope_boundary")
+            if not isinstance(ancestor_boundary, list) or not boundary_is_evaluable(
+                ancestor_boundary
+            ):
+                return _deny(
+                    VerifyCode.UNKNOWN_SCOPE_KIND,
+                    f"document {ancestor_id!r} carries a scope_boundary entry "
+                    "of a kind this verifier does not recognise: refused rather "
+                    "than evaluated from the entries it could read, because an "
+                    "unrecognised kind can only narrow the authority granted",
+                )
+
+    # ── Step 4: chain integrity proper, and per-hop attenuation (scope,
+    # capabilities, tenant, expiry) ──
     chain_verdict = verify_chain_at(keys, leaf, bundle, AttestationBundle(), now)
     if chain_verdict is not ChainVerification.ATTENUATED:
         code = _CHAIN_VERDICT_TO_CODE.get(chain_verdict, VerifyCode.UNVERIFIABLE)

@@ -7,6 +7,31 @@ This package versions **independently** of `vaid-pop`, `vaid-mint` and
 `vaid-langchain`; a shared version number between them is a coincidence, not
 a guarantee.
 
+## [0.2.2] — UNRELEASED
+
+### Fixed
+
+- **`UNKNOWN_SCOPE_KIND` ordering, for ancestors.** `verify_a2a_message` used
+  to check every presented document's `scope_boundary` readability — leaf
+  and every `/vaidChain` document together — in one pass, before any
+  ancestor's own signature was authenticated. That contradicted
+  `docs/a2a/v1/extension.md` §5 3a and `docs/spec/scope.md` S.10, which this
+  repo had already documented (#177, 2026-12-19): an ancestor's
+  `unknown_scope_kind` verdict is reached only once that same ancestor's own
+  authenticity is settled, never before. An ancestor carrying both an
+  invalid signature and an unrecognised scope kind returned
+  `unknown_scope_kind`; it now returns `inauthentic`, matching the spec.
+  `UNKNOWN_SCOPE_KIND` on the leaf is unaffected — that check was always
+  leaf-scoped and unconditional on the chain. Vector 20 is the new
+  conformance vector that exercises this; vectors 01-19 are unchanged.
+  Raised by @aeoess, #177 post-merge follow-up.
+- 3a now also ranges over the leaf's assembled *lineage* (`parent_vaid`
+  links walked from the leaf), never `/vaidChain` by array position. A
+  presented document outside the lineage is not examined by 3a at all — no
+  behavioural change for any existing vector, since none presents such a
+  document, but the scope is now explicit rather than implicit in which
+  loop the old code happened to use.
+
 ## [0.2.1] — released 2026-10-14
 
 This release exists because of [GHSA-3664-9ghr-pjqc](https://github.com/solara-associates/vaid/security/advisories/GHSA-3664-9ghr-pjqc), the `vaid-mint` 0.11.0 delegation-depth fix.
