@@ -345,15 +345,32 @@ not arise until parsing has already succeeded.
    input MUST both return `INAUTHENTIC`, not one `INAUTHENTIC` and the other
    `ISSUER_MISMATCH`.
 
-   **3a. Every `scope_boundary` entry on every document in `/vaidChain` is one
-   this verifier can read.** The same check as 2a, over each chain document,
-   but run only once that document's own binding and signature have been
-   settled by the rest of step 3 — never before. The same non-interference
-   rule step 1 states for the leaf applies here, one level down: an ancestor
-   that fails both its own authenticity check and this one reports whatever
-   step 3 already decided about its authenticity, and this step is never
-   reached for it. Two implementations presented with the same
-   bad-ancestor-signature-plus-unknown-scope-kind input MUST both return
+   **3a. Every `scope_boundary` entry on every ancestor in the leaf's
+   assembled lineage is one this verifier can read.** "Ancestor" here means
+   exactly what step 3 means by it: a document reached by walking signed
+   `parent_vaid` links from the leaf, never a document merely occupying a
+   position in the `/vaidChain` array. §4 already establishes that array
+   membership carries no meaning on its own ("the verifier assembles
+   ancestry from `parent_vaid`, not from array position"); that rule governs
+   this step exactly as it governs step 3's own walk. A document presented in
+   `/vaidChain` that is not reached by that walk is not an ancestor, is never
+   examined by this step, and gets no verdict from it — it is inert surplus
+   input, not a defect in the input's shape (that defect is reserved for the
+   `/vaidChain`-with-no-`/vaid` case in §4) and not a document this step
+   silently "passes": 3a simply has nothing to say about a document outside
+   the lineage, the same way it has nothing to say about a hop that presents
+   no VAID at all.
+
+   This is the same check as 2a, applied once per ancestor, and the per-document
+   order is exact: for a given ancestor, this check is evaluated only once
+   THAT ancestor's own binding and signature have been settled by step 3 —
+   never before, and never deferred to a single pass over the whole lineage
+   taken ahead of, or instead of, step 3's per-ancestor integrity walk. An
+   ancestor that fails both its own authenticity check and this one reports
+   whatever step 3 already decided about its authenticity, and this step is
+   never reached for it. The same non-interference rule step 1 states for the
+   leaf applies here, one level down. Two implementations presented with the
+   same bad-ancestor-signature-plus-unknown-scope-kind input MUST both return
    `INAUTHENTIC` for that ancestor, not one `INAUTHENTIC` and the other
    `UNKNOWN_SCOPE_KIND` — the ordering trap vector `18` demonstrates for a
    leaf's signature against chain completeness applies identically here, one
