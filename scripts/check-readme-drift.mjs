@@ -87,6 +87,10 @@ const ALLOW = [
     contains: 'conformance vector set twice (0.1.1, then',
     why: "A historical fact about which two published vaid-a2a releases argentum-core's reproduction ran against (0.1.1, then main/0.2.0), not a claim about the current version.",
   },
+  {
+    contains: 'Pins `vaid-mint==0.12.0` and `vaid-pop==0.3.0`',
+    why: "A fact about NetClaw's own pin in NetClaw v2.1.23's release, not a claim about this repo's current version.",
+  },
 ];
 
 // ── sets, derived ────────────────────────────────────────────────────────────
