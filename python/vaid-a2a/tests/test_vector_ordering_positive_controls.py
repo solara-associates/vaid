@@ -19,7 +19,16 @@ The wrongly-ordered verifier below is built from the SAME primitives
 ``verify_chain_at``) — not a second hand-rolled signature or attenuation
 check — with only the order of the two calls swapped. That isolates the one
 thing under test: a correct verifier that happened to call chain integrity
-before authenticity is still wrong, and vector 18 is what proves it."""
+before authenticity is still wrong, and vector 18 is what proves it.
+
+Vector 20 (solara-associates/vaid#177 post-merge follow-up, @aeoess's Q2) is
+the same idea one step over: instead of a document's own signature against
+the CHAIN'S completeness, it pits a document's own signature against THAT
+SAME DOCUMENT'S scope_boundary readability (UNKNOWN_SCOPE_KIND). This is not
+a hypothetical reordering — it is the order ``vaid_a2a.verifier`` actually
+ran before this fix, checking every presented document's scope_boundary in
+one pass ahead of ``verify_chain_at`` ever authenticating an ancestor.
+``_scope_first_verdict`` below reproduces exactly that pre-fix pass."""
 
 from __future__ import annotations
 
@@ -28,6 +37,7 @@ from datetime import datetime
 from pathlib import Path
 
 from vaid_mint.chain import PresentedBundle
+from vaid_mint.document import boundary_is_evaluable
 from vaid_mint.revocation import InMemoryRevocationList, assemble_lineage
 from vaid_mint.verify import VaidVerdict, verify_vaid_authenticity_graded
 
@@ -151,3 +161,48 @@ def test_vector_15_chain_first_order_disagrees_but_only_because_the_chain_is_com
     vector = _load("15-invalid-leaf-signature-complete-chain.json")
     assert _chain_first_verdict(vector) == "inauthentic"
     assert vector["expected_error_code"] == "inauthentic"
+
+
+def _scope_first_verdict(vector: dict) -> str:
+    """Re-derives a verdict for ``vector`` by checking every presented
+    document's ``scope_boundary`` readability — leaf and every /vaidChain
+    document together, UNKNOWN_SCOPE_KIND — in ONE PASS, before any
+    ancestor's own signature is authenticated. This is the exact pre-fix
+    order ``vaid_a2a.verifier`` used to run (its old "Step 2a", which checked
+    ``(leaf, *chain_raw)`` together, ahead of ``verify_chain_at`` ever
+    authenticating an ancestor) — reproduced here, from the same
+    ``boundary_is_evaluable`` primitive the real verifier calls, so this
+    control isolates exactly the one reordering vector 20 exists to catch.
+
+    Returns the string a caller would log: ``"unknown_scope_kind"``, or —
+    for everything this pass does not short-circuit on — whatever the real,
+    correctly-ordered verifier returns."""
+    leaf = vector["inputs"]["leaf"]
+    chain = vector["inputs"]["chain"]
+
+    for doc in (leaf, *chain):
+        boundary = doc.get("scope_boundary")
+        if not isinstance(boundary, list) or not boundary_is_evaluable(boundary):
+            return "unknown_scope_kind"
+
+    return _run(vector).code.value
+
+
+def test_vector_20_scope_first_order_would_wrongly_say_unknown_scope_kind() -> None:
+    """The control: a verifier that checks every presented document's
+    scope_boundary readability in one pass before authenticating any
+    ancestor reaches UNKNOWN_SCOPE_KIND on vector 20 and never looks at the
+    root's own signature — diverging from the spec-required INAUTHENTIC.
+    This is exactly the order ``vaid_a2a.verifier`` ran before this fix; if
+    this assertion ever failed, vector 20 would have stopped catching the
+    regression it exists for."""
+    vector = _load("20-ancestor-invalid-signature-and-unknown-scope-kind-ordering-trap.json")
+    assert _scope_first_verdict(vector) == "unknown_scope_kind"
+    assert vector["expected_error_code"] == "inauthentic"
+
+
+def test_vector_20_passes_the_real_verifier() -> None:
+    vector = _load("20-ancestor-invalid-signature-and-unknown-scope-kind-ordering-trap.json")
+    result = _run(vector)
+    assert result.allowed is False
+    assert result.code is verifier_module.VerifyCode.INAUTHENTIC

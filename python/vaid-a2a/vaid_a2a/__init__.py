@@ -30,4 +30,4 @@ __all__ = [
     "verify_a2a_message",
 ]
 
-__version__ = "0.2.1"
+__version__ = "0.2.2"

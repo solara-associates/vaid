@@ -794,6 +794,74 @@ def main() -> None:
         "expected_error_code": "unparseable",
     })
 
+    # ── 20. An ancestor's invalid signature AND unknown scope kind, together
+    # (fail: INAUTHENTIC, signature wins) ────────────────────────────────────
+    #
+    # Raised by @aeoess, solara-associates/vaid#177 post-merge follow-up (Q2).
+    # extension.md §5 3a (and scope.md S.10) state the check per ancestor: an
+    # ancestor's unknown_scope_kind verdict is reached only once THAT SAME
+    # ancestor's own authenticity has settled, never before, and never as one
+    # pass over the whole chain taken ahead of step 3's per-ancestor walk. The
+    # reference verifier itself did not implement that order -- it checked
+    # every presented document's scope_boundary, leaf and ancestors together,
+    # in one pass before step 3 ever authenticated an ancestor's signature --
+    # which this vector catches: the root's scope_boundary is rewritten AFTER
+    # signing (the same tamper technique vectors 15 and 18 use) to ALSO carry
+    # an unrecognised kind, so the root is simultaneously INAUTHENTIC (its
+    # kernel_signature no longer covers its own bytes) and, if a verifier ever
+    # reached that check, UNKNOWN_SCOPE_KIND. The leaf is genuinely and
+    # correctly signed, and properly attenuated under the root's ORIGINAL
+    # (pre-tamper) scope -- so nothing about the leaf, or about the chain's
+    # completeness, could otherwise explain a non-INAUTHENTIC result. Per spec
+    # §5, the root's own signature reaches its verdict before 3a ever
+    # evaluates its scope_boundary, so the one and only correct result is
+    # INAUTHENTIC. This is vector 18's ordering trap, one step over: 18 pits
+    # a document's own signature against the CHAIN'S completeness; 20 pits a
+    # document's own signature against THAT SAME DOCUMENT'S scope_boundary.
+    root20_signed = kernel_sign(
+        agent_id=vid(38), parent_vaid=None,
+        scope=["data.acme"], caps=["read"],
+    )
+    root20 = {
+        **root20_signed,
+        "scope_boundary": [
+            prefix_entry("data.acme"),
+            {"kind": "amount_limit", "value": {"max": 100}},
+        ],
+    }
+    leaf20 = kernel_sign(
+        agent_id=vid(39), parent_vaid=vid(38),
+        scope=["data.acme.orders"], caps=["read"],
+    )
+    write_vector("20-ancestor-invalid-signature-and-unknown-scope-kind-ordering-trap", {
+        "description": (
+            "The root ancestor's scope_boundary is rewritten after signing "
+            "(the tamper technique vectors 15 and 18 use) to additionally "
+            "carry an 'amount_limit' entry of a kind no verifier here "
+            "recognises: the root is now simultaneously INAUTHENTIC (its "
+            "kernel_signature no longer covers its own bytes) and, were that "
+            "check ever reached, UNKNOWN_SCOPE_KIND. The leaf is genuinely "
+            "signed and properly attenuated under the root's ORIGINAL "
+            "scope_boundary ('data.acme'), and the chain is otherwise "
+            "complete, so nothing about the leaf or chain completeness could "
+            "explain any result but the root's own. Per extension.md §5, an "
+            "ancestor's own signature (step 3) reaches its verdict before 3a "
+            "ever evaluates that same ancestor's scope_boundary, so the "
+            "correct result is INAUTHENTIC, never unknown_scope_kind. "
+            "Raised by @aeoess, solara-associates/vaid#177 post-merge "
+            "follow-up (Q2) -- this is vector 18's ordering trap one step "
+            "over, a document's own signature against its OWN "
+            "scope_boundary rather than against the chain's completeness."
+        ),
+        "trust_config": trust_config,
+        "verification_time": VERIFICATION_TIME,
+        "requested_action": "data.acme.orders",
+        "inputs": {"leaf": leaf20, "chain": [root20]},
+        "revoked_vaid_ids": [],
+        "expected_result": "fail",
+        "expected_error_code": "inauthentic",
+    })
+
     print(f"\nkernel public key (vectors 01-05): base64url {b64url(KERNEL_PUBLIC_KEY)}")
     print(f"  derived thumbprint: {KERNEL_KEY_THUMBPRINT}")
     print(f"second key (vectors 06, 12):      base64url {b64url(UNTRUSTED_PUBLIC_KEY)}")
