@@ -283,6 +283,12 @@ records.
 - **`vaid-langchain`** (Python) — a LangChain integration that signs requests using
   the VAID contract via an `httpx.Auth` adapter.
 
+- **NetClaw** ([v2.1.23](https://github.com/automateyournetwork/netclaw/releases/tag/v2.1.23))
+  — integrates VAID for delegated agent identity, with cascade revocation proven
+  over a three-hop root-to-A-to-B delegation chain that does not depend on issuer
+  cascade. Pins `vaid-mint==0.12.0` and `vaid-pop==0.3.0`. Maintained by NetClaw's
+  author; this repository does not maintain it.
+
 - **completion records** (`vaid-pop`) — a self-reported provenance record for what
   an agent claims it did. Single-tier assurance today: self-reported only, and the
   type's own documentation says so.
