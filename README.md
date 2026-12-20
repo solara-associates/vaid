@@ -320,13 +320,19 @@ own reference verifier is recorded as that, not as a second implementation agree
   Reported [GHSA-hfjh-v2x2-r58v](https://github.com/solara-associates/vaid/security/advisories/GHSA-hfjh-v2x2-r58v),
   the trust-domain binding gap fixed across `vaid-a2a`, `vaid-adk` and
   `vaid-jwt-bridge` (credited in each package's `CHANGELOG.md`). Separately ran the
-  Agent Passport System conformance suite against the `vaid-a2a` 0.1.1 vector set:
-  12/12 agreement, but scoped to `sig_version` 3 only (vectors 01–12; does not cover
-  `sig_version` 4 or vectors 13–18), and only partially independent — vectors 01–06
-  were checked with a clean-room verifier written from the spec alone, while 07–12
-  came from Agent Passport System's own proposed vectors, so results on those are the
-  author's own run, not an independent check of them. Full detail and the scope/
-  independence caveats: [`docs/a2a/v1/vectors/README.md`](docs/a2a/v1/vectors/README.md).
+  Agent Passport System conformance suite against the `vaid-a2a` `sig_version` 4
+  vector set at `main`/`e79dee2`, all 20 vectors: 20/20 agreement, after correcting
+  their verifier against vector 20 (a per-ancestor ordering trap) once it first
+  disagreed; the correction caught a matching ordering gap in this repo's own
+  reference verifier, since fixed. An earlier, 18-vector run against `abe1448`,
+  before vector 20 existed, is kept on record alongside it. Both runs are only
+  partially independent: vectors 01–06 and 13–20 were checked with a clean-room
+  verifier written from the spec alone, while 07–12 came from Agent Passport
+  System's own proposed vectors, so results on those are the author's own run, not
+  an independent check of them. This supersedes the original 0.1.1, `sig_version`
+  3-only record (12/12, vectors 01–12), which is retired rather than reproduced.
+  Full detail and the scope/independence caveats:
+  [`docs/a2a/v1/vectors/README.md`](docs/a2a/v1/vectors/README.md).
 
 - **Reproduction — argentum-core** (GitHub `giskard09`). Ran the `vaid-a2a`
   conformance vector set twice (0.1.1, then `main`/0.2.0): 12/12, then 14/14, all

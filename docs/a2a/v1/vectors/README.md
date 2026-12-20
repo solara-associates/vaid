@@ -220,7 +220,8 @@ labelled as such below.
 | implementation | vector set / version | result | report |
 |---|---|---|---|
 | [giskard09/argentum-core](https://github.com/giskard09/argentum-core) | 0.1.1, then main / 0.2.0 | 12/12, then 14/14 (all verdicts and error codes matching) — **reproduction of the reference verifier**, not an independent implementation (see note below) | [a2aproject/A2A#2028](https://github.com/a2aproject/A2A/issues/2028#issuecomment-6125938510) |
-| [aeoess/Agent Passport System](https://github.com/a2aproject/A2A/issues/2028#issuecomment-6148659932) | 0.1.1, sig_version 3 vectors only (01-12) | 12/12 | [aps-conformance-suite @ 1a25e5f](https://github.com/Agent-Authority-Conformance/aps-conformance-suite/tree/1a25e5fc4b002c1eaec46db4cfd9e36822a8cac4/interop/vaid-a2a-0.1.1-cleanroom-ca6077a2) |
+| [aeoess/Agent Passport System](https://github.com/solara-associates/vaid/issues/177#issuecomment-7891433636) | sig_version 4, `main` @ `e79dee2`, all 20 vectors (01-20) | 20/20 | [aps-conformance-suite @ e79dee2](https://github.com/Agent-Authority-Conformance/aps-conformance-suite/tree/main/interop/vaid-a2a-main-e79dee2-cleanroom-14ec8164) |
+| [aeoess/Agent Passport System](https://github.com/solara-associates/vaid/issues/177#issuecomment-7891433636) | sig_version 4, `main` @ `abe1448`, 18 vectors (01-18) | 18/18 | [aps-conformance-suite @ abe1448](https://github.com/Agent-Authority-Conformance/aps-conformance-suite/tree/main/interop/vaid-a2a-main-abe1448-cleanroom-fa652557) |
 
 **Reproduction, not independence (giskard09/argentum-core).** Corrected per
 giskard09's own clarification
@@ -236,22 +237,34 @@ second check of them, and "against their own verifier" in this file never
 described this row. It is tracked as a reproduction for the same reason the
 APS row below is, next.
 
-Two conditions apply to the Agent Passport System row above, as agreed in
-[a2aproject/A2A#2028](https://github.com/a2aproject/A2A/issues/2028#issuecomment-6148659932):
+Two conditions apply to the Agent Passport System rows above, as agreed in
+[solara-associates/vaid#177](https://github.com/solara-associates/vaid/issues/177#issuecomment-7891433636):
 
-- **Scope.** The result covers only the 12 `sig_version` 3 vectors in
-  vaid-a2a 0.1.1. It does not cover `sig_version` 4, and it does not cover
-  vectors 13 through 18.
-- **Independence.** Vectors 01 to 06 were checked by a clean-room verifier
-  written from the spec, importing nothing from VAID, so those results are
-  independent. Vectors 07 to 12 came from Agent Passport System's own
-  proposals and report, so the results on those vectors are the author's own
-  runs, not independent checks.
+- **Scope.** The `e79dee2` row covers all 20 `sig_version` 4 vectors
+  (01-20), including vector 20, the per-ancestor `unknown_scope_kind`
+  ordering trap added to settle this same issue's Q2. The `abe1448` row is
+  the earlier, 18-vector record from before vector 20 existed, kept on file
+  rather than overwritten. Both supersede the original 0.1.1, `sig_version`
+  3-only record (12/12, vectors 01-12) this table used to carry; that record
+  is retired, not reproduced, since there is no `sig_version` 3 left in the
+  reference verifier to check it against.
+- **The `e79dee2` run is not a first-pass agreement.** Agent Passport
+  System's clean-room verifier did not produce the expected result on vector
+  20 on its first run; the author corrected their verifier against it, then
+  all 20 matched. That correction is why vector 20 earns its keep: it
+  surfaced an ordering gap on both sides, including one in this repo's own
+  reference verifier (fixed in the same change that added the vector).
+- **Independence.** Vectors 01 to 06 and 13 to 20 were checked by a
+  clean-room verifier written from the spec, importing nothing from VAID,
+  so those results are independent. Vectors 07 to 12 came from Agent
+  Passport System's own proposals and report, so the results on those
+  vectors are the author's own runs, not independent checks.
 
 **The independent evidence for the verdicts in this vector set, as it
-stands, is the Agent Passport System clean-room run on vectors 01 to 06** —
-a verifier written from the spec text, importing nothing from this repo.
-Nothing else listed above is independent of the reference verifier.
+stands, is the Agent Passport System clean-room run on vectors 01 to 06 and
+13 to 20**, a verifier written from the spec text, importing nothing from
+this repo. Nothing else listed above is independent of the reference
+verifier.
 
 If you run these vectors against your own implementation — one that does
 not call vaid-a2a's reference verifier — open a PR or issue with your
