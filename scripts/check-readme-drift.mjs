@@ -80,8 +80,8 @@ const ALLOW = [
     why: "Correct as a subset. `vaid-client` genuinely exists in two languages: Python's request signer lives inside `vaid-pop` rather than in a separate package. The sentence immediately says so, and completing the list here would make it FALSE — there is no Python vaid-client to install. This is the case the check must not force.",
   },
   {
-    contains: 'against the `vaid-a2a` 0.1.1 vector set',
-    why: 'A historical fact about which published vaid-a2a release the Agent Passport System conformance run and the GHSA-hfjh-v2x2-r58v report were checked against, not a claim about the current version.',
+    contains: 'This supersedes the original 0.1.1, `sig_version`',
+    why: 'A historical fact about which published vaid-a2a release the retired Agent Passport System conformance record (superseded by the sig_version 4 / e79dee2 run) was checked against, not a claim about the current version.',
   },
   {
     contains: 'conformance vector set twice (0.1.1, then',
