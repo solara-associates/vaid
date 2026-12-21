@@ -377,6 +377,44 @@ jobs:
         run: python demo.py
         working-directory: examples/wag-vaid-interop
 
+  atif-vaid-delegation-example:
+    name: ATIF + VAID delegation-reference example (20 tests + atif validate --strict + capture)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Set up Python
+        uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
+        with:
+          python-version: "3.12"
+      # vaid-mint/vaid-pop from THIS tree, for the same reason as the two example
+      # jobs above. `atif` is the official SDK from PyPI and is NOT in this tree,
+      # so this job does depend on a third-party release: that is why this example
+      # lives in its own job rather than in `python` (the required check). A break
+      # in the published `atif` wheel fails here and blocks nothing else.
+      - name: Install vaid-pop + vaid-mint (local tree) + the ATIF SDK + pytest
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ./python/vaid-pop ./python/vaid-mint "atif[cli]" pytest
+      - name: pytest (payload, ATIF round-trip, offline chain verification, tamper cases)
+        run: python -m pytest tests -q
+        working-directory: examples/atif-vaid-delegation
+      - name: The committed example passes the official validator
+        run: atif validate --strict example/delegated-support-run.atif.jsonl
+        working-directory: examples/atif-vaid-delegation
+      # Re-captures from scratch: mints a fresh ephemeral kernel key, re-signs the
+      # chain, re-runs the refusal and re-verifies offline. It OVERWRITES
+      # example/ in the runner, which is why it runs after the two steps above and
+      # never here against the committed identifiers. Its purpose is to catch the
+      # capture rotting into a demonstration that no longer demonstrates anything;
+      # the script exits non-zero if any step stops behaving as its output says.
+      - name: Re-run the capture end to end, then validate what it wrote
+        run: |
+          python capture_real_run.py
+          atif validate --strict example/delegated-support-run.atif.jsonl
+        working-directory: examples/atif-vaid-delegation
+
   package-quickstarts:
     name: Package quickstarts run against their PUBLISHED dependencies
     runs-on: ubuntu-latest
