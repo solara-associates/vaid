@@ -1,0 +1,54 @@
+s1160 verification, run 2026-12-21T16:31:29Z
+
+### pytest (20 tests)
+....................                                                     [100%]
+20 passed in 0.53s
+exit=0
+
+### atif validate --strict
+OK: example/delegated-support-run.atif.jsonl
+exit=0
+
+### atif inspect
+example/delegated-support-run.atif.jsonl (ATIF-v2.0, 2 traj)
+  traj-orchestrator-1: agent=synthera-agent model=claude-sonnet-4-5 status=completed steps=2 actions=1
+  traj-worker-1: agent=synthera-agent model=claude-sonnet-4-5 status=completed steps=1 actions=2
+
+### capture_real_run.py output from the run that produced the committed example
+1. Stand up the reference mint and mint the orchestrator's root VAID
+  root   3e2e1f31-113b-41cd-bf0d-4617dc2a3667  scope=['sub-acme/']  caps=['support.read', 'support.reply', 'delegate']
+2. Delegate a narrower VAID to the worker
+  worker 2ee2f558-8dce-453a-8544-144997b39230  scope=['sub-acme/support/']  caps=['support.reply']
+  [ok] the worker's scope is narrower than the root's
+  [ok] the worker holds fewer capabilities than the root
+3. The worker tries to delegate wider than it holds, and is refused
+  refused: child scope_boundary exceeds the parent's — least-privilege attenuation denied
+  [ok] the widening delegation was refused by the mint
+4. Verify the worker's chain offline, with the public kernel key alone
+  verdict: attenuated
+  [ok] the presented chain verifies as attenuated
+5. Write the ATIF v2.0 trajectories document
+  wrote example/delegated-support-run.atif.jsonl
+6. Read the document back and check every reference against its signed record
+  trajectory[traj-orchestrator-1]: chain=attenuated findings=0
+  trajectory[traj-worker-1]: chain=attenuated findings=0
+  trajectory[traj-orchestrator-1].step[2]: chain=attenuated findings=0
+  trajectory[traj-orchestrator-1].step[2].action[act-2-delegate]: chain=attenuated findings=0
+  trajectory[traj-worker-1].step[1]: chain=attenuated findings=0
+  trajectory[traj-worker-1].step[1].action[act-w1-escalate]: chain=attenuated findings=0
+  [ok] every reference resolved and verified
+  [ok] all six attach points carried a reference
+7. Negative control: a reference that overstates its scope is caught
+  ERROR trajectory[traj-worker-1]: scope mismatch: reference claims ['sub-acme/'], signed record grants ['sub-acme/support/']
+  [ok] a widened scope claim is reported as a mismatch
+  [ok] the tampered chain still verifies, so only the claim was wrong
+
+All checks passed.
+exit=0
+### package versions
+atif              2.0.0
+cryptography      51.0.1
+pydantic          2.14.4
+rfc8785           0.1.4
+vaid-mint         0.12.0
+vaid-pop          0.3.0

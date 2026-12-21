@@ -1,0 +1,7 @@
+# The official ATIF SDK, with its CLI, for the round-trip tests and
+# `atif validate --strict`.
+atif[cli]
+# VAID's reference mint and signing primitives, for the capture and the reader.
+vaid-mint>=0.11,<0.13
+vaid-pop
+pytest
